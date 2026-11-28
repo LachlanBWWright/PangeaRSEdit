@@ -63,6 +63,7 @@ export interface LobbyBrowserProps {
 export interface MultiplayerSessionViewProps {
   readonly lobby: MultiplayerLobbyDetails;
   readonly activeMatchConfigPresent: boolean;
+  readonly uiState: MultiplayerUiState;
   readonly showDebugOverlay: boolean;
   readonly localParticipantId: string | null;
   readonly localPlayerIndex: number | null;

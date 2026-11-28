@@ -1,6 +1,5 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import { zipSync } from "fflate";
-import { ResultAsync } from "neverthrow";
 import {
   HeaderData,
   ItemData,
@@ -12,7 +11,6 @@ import {
 import { UploadPrompt } from "./UploadPrompt";
 import { useEngineTerrainExport, useEngineTerrainPreview } from "@/engine/useEngineTerrainExport";
 import type { EnginePackage } from "@/engine/enginePackage";
-import { Button } from "@/components/ui/button";
 import { Updater, useImmer } from "use-immer";
 import {
   Globals,
@@ -21,6 +19,7 @@ import {
   type GlobalsInterface,
 } from "../data/globals/globals";
 import { useAtom, useAtomValue, useSetAtom } from "jotai";
+import { downloadEditorContext } from "@/utils/editorContext";
 import { BlockHistoryUpdate } from "../data/globals/history";
 import { toast } from "sonner";
 import { errorSchema } from "@/schemas/common";
@@ -36,6 +35,8 @@ import type { TunnelData } from "@/data/tunnelParser/types";
 import { prepareDownloadData } from "./utils/introPromptUtils";
 import { createBlankMapImagesForGame } from "./IntroPrompt/canvasUtils";
 import { NewMapConfirmDialog } from "./IntroPrompt/NewMapConfirmDialog";
+import { LevelToolbarIdentity } from "./IntroPrompt/LevelToolbarIdentity";
+import { useLevelSaveStatus } from "./IntroPrompt/useLevelSaveStatus";
 import { TestGameDialog } from "./TestGameDialog";
 import { LevelActionMenu } from "./LevelActionMenu";
 import {
@@ -199,6 +200,8 @@ export function IntroPrompt() {
       terrainData,
     };
   }, [headerData, itemData, liquidData, fenceData, splineData, terrainData]);
+  const { hasUnsavedChanges, markDataSaved, markImagesSaved, resetSavedLevel } =
+    useLevelSaveStatus(getCurrentAtomicData(), mapImages);
 
   // Helper to set all atomic data from AtomicLevelData
   const setAllAtomicData = useCallback(
@@ -235,6 +238,16 @@ export function IntroPrompt() {
       setSafeSplineItemTypes,
     ],
   );
+
+  const loadMapData = useCallback((data: AtomicLevelData) => {
+    setAllAtomicData(data);
+    markDataSaved(data);
+  }, [setAllAtomicData, markDataSaved]);
+
+  const loadMapImages = useCallback((images: HTMLCanvasElement[]) => {
+    setMapImages(images);
+    markImagesSaved(images);
+  }, [markImagesSaved]);
 
   // Wrapper for header which EditorView expects non-null updates for
   const setHeaderDataNonNull: Updater<HeaderData> = useCallback(
@@ -351,7 +364,8 @@ export function IntroPrompt() {
 
     const saveToastId = "save-map";
     toast.loading("Processing map data...", { id: saveToastId });
-    const combinedDataResult = combineLevelData(getCurrentAtomicData());
+    const snapshot = getCurrentAtomicData();
+    const combinedDataResult = combineLevelData(snapshot);
 
     if (combinedDataResult.isErr()) {
       toast.error("Download failed", {
@@ -382,13 +396,15 @@ export function IntroPrompt() {
       },
       toast: ({ title, description }) => {
         if (title === "Map Downloaded!") {
+          markDataSaved(snapshot);
+          if (mapImages) markImagesSaved(mapImages);
           toast.success(title, { id: saveToastId, description });
           return;
         }
         toast.error(title, { id: saveToastId, description });
       },
     });
-  }, [mapFile, mapImagesFile, mapImages, globals, getCurrentAtomicData]);
+  }, [mapFile, mapImagesFile, mapImages, globals, getCurrentAtomicData, markDataSaved, markImagesSaved]);
 
   useEffect(() => {
     if (!processed) return;
@@ -438,6 +454,7 @@ export function IntroPrompt() {
         return;
       }
       const blankLevel = result.value;
+      resetSavedLevel();
       const blankAtomicData: AtomicLevelData = {
         headerData: blankLevel.headerData,
         itemData: blankLevel.itemData,
@@ -467,6 +484,7 @@ export function IntroPrompt() {
       setPreviewLevelNumber(portConfig?.defaultLevel ?? 0);
     },
     [
+      resetSavedLevel,
       setGlobals,
       setAllAtomicData,
       setBlockHistoryUpdate,
@@ -779,57 +797,52 @@ export function IntroPrompt() {
     setProcessed(true);
   }, [setBlockHistoryUpdate]);
 
-  const handleSaveToCloud = useCallback(() => {
+  const handleSaveToCloud = useCallback(async () => {
     const cloudToastId = "save-to-cloud";
     toast.loading("Checking sign-in…", { id: cloudToastId });
-    void new ResultAsync(getMe()).match(
-      () => {
-        const combinedDataResult = combineLevelData(getCurrentAtomicData());
-        if (combinedDataResult.isErr()) {
-          toast.error("Could not save: level data error", {
-            id: cloudToastId,
-            description: combinedDataResult.error,
-          });
-          return;
-        }
+    const authResult = await getMe();
+    if (authResult.isErr()) {
+      toast.error("Sign in to save to cloud", {
+        id: cloudToastId,
+        description: "Use the account button in the top right.",
+        action: {
+          label: "Sign in",
+          onClick: () => {
+            window.location.href = getGoogleSignInUrl(window.location.href);
+          },
+        },
+      });
+      return;
+    }
 
-        toast.loading("Saving to cloud…", { id: cloudToastId });
-        void new ResultAsync(
-          createSavedLevel({
-            gameName: String(globals.GAME_TYPE),
-            levelId: mapFile?.name ?? "unknown",
-            displayName: mapFile?.name ?? "Untitled Level",
-            payload: combinedDataResult.value,
-            sourceFileMetadata: mapFile
-              ? { fileName: mapFile.name, fileSize: mapFile.size }
-              : undefined,
-          }),
-        ).match(
-          () => {
-            toast.success("Level saved to cloud!", { id: cloudToastId });
-          },
-          (error) => {
-            toast.error("Save failed", {
-              id: cloudToastId,
-              description: error.message,
-            });
-          },
-        );
-      },
-      () => {
-        toast.error("Sign in to save to cloud", {
-          id: cloudToastId,
-          description: "Use the account button in the top right.",
-          action: {
-            label: "Sign in",
-            onClick: () => {
-              window.location.href = getGoogleSignInUrl(window.location.href);
-            },
-          },
-        });
-      },
-    );
-  }, [getCurrentAtomicData, globals, mapFile]);
+    const snapshot = getCurrentAtomicData();
+    const combinedDataResult = combineLevelData(snapshot);
+    if (combinedDataResult.isErr()) {
+      toast.error("Could not save: level data error", {
+        id: cloudToastId,
+        description: combinedDataResult.error,
+      });
+      return;
+    }
+
+    toast.loading("Saving to cloud…", { id: cloudToastId });
+    const saved = await createSavedLevel({
+      gameName: String(globals.GAME_TYPE),
+      levelId: mapFile?.name ?? "unknown",
+      displayName: mapFile?.name ?? "Untitled Level",
+      payload: combinedDataResult.value,
+      sourceFileMetadata: mapFile
+        ? { fileName: mapFile.name, fileSize: mapFile.size }
+        : undefined,
+    });
+    if (saved.isErr()) {
+      toast.error("Save failed", { id: cloudToastId, description: saved.error.message });
+      return;
+    }
+
+    markDataSaved(snapshot);
+    toast.success("Level saved to cloud!", { id: cloudToastId });
+  }, [getCurrentAtomicData, globals, mapFile, markDataSaved]);
 
   const handleExportEngineTerrain = useEngineTerrainExport(headerData, terrainData, globals, mapFile?.name ?? "Untitled");
   const handlePreviewEngineTerrain = useEngineTerrainPreview(headerData, terrainData, globals, mapFile?.name ?? "Untitled", setEngineTerrainPreview);
@@ -839,10 +852,30 @@ export function IntroPrompt() {
     clearAllState();
   }, [clearAllState]);
 
+  const mapWidth = headerData?.Hedr[1000].obj.mapWidth ?? 0;
+  const mapHeight = headerData?.Hedr[1000].obj.mapHeight ?? 0;
+  const itemCount = itemData?.Itms?.[1000]?.obj.length ?? 0;
+  const fenceCount = fenceData?.Fenc?.[1000]?.obj.length ?? 0;
+  const splineCount = splineData?.Spln?.[1000]?.obj.length ?? 0;
+  const gameName = globals.GAME_NAME;
+  const handleDownloadContext = useCallback(() => {
+    downloadEditorContext({
+      kind: "level",
+      game: gameName,
+      previewLevelIndex: previewLevelNumber,
+      dimensions: { width: mapWidth, height: mapHeight },
+      objectCounts: { items: itemCount, fences: fenceCount, splines: splineCount },
+    });
+  }, [gameName, previewLevelNumber, mapWidth, mapHeight, itemCount, fenceCount, splineCount]);
+
   useEffect(() => {
     const left =
       mapFile && mapImages && !tunnelData ? (
-        <Button onClick={() => setNewMapConfirmOpen(true)}>←New Map</Button>
+        <LevelToolbarIdentity
+          fileName={mapFile.name}
+          hasUnsavedChanges={hasUnsavedChanges}
+          onNewMap={() => setNewMapConfirmOpen(true)}
+        />
       ) : null;
     const editorActions =
       mapFile && mapImages && !tunnelData ? (
@@ -856,6 +889,7 @@ export function IntroPrompt() {
             onPreviewFromMainMenu={handlePreviewFromMainMenu}
             onPreviewFromMainMenuWithScripts={handlePreviewFromMainMenuWithScripts}
             onDownload={handleDownload}
+            onDownloadContext={handleDownloadContext}
             onDownloadExtendedPackage={handleDownloadExtendedPackage}
             onDownloadScriptPackage={handleDownloadScriptPackage}
             onUploadScriptPackage={handleUploadScriptPackage}
@@ -885,7 +919,9 @@ export function IntroPrompt() {
     setEditorNavbarActions(editorActions);
   }, [
     globals.GAME_TYPE,
+    hasUnsavedChanges,
     handleDownload,
+    handleDownloadContext,
     handleSaveToCloud,
     handleExportEngineTerrain,
     handlePreviewEngineTerrain,
@@ -935,8 +971,8 @@ export function IntroPrompt() {
         mapFile={mapFile}
         setMapFile={setMapFile}
         setMapImagesFile={setMapImagesFile}
-        setMapImages={setMapImages}
-        setData={setAllAtomicData}
+        setMapImages={loadMapImages}
+        setData={loadMapData}
         setTunnelData={setTunnelData}
         setTunnelFileName={setTunnelFileName}
         setTunnelLevelKind={setTunnelLevelKind}

@@ -53,7 +53,7 @@ export function CreateLobbyDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>Create Lobby</DialogTitle>
+          <DialogTitle>Create lobby</DialogTitle>
           <DialogDescription>
             Choose the match setup, then invite others with the join code.
           </DialogDescription>
@@ -61,9 +61,10 @@ export function CreateLobbyDialog({
 
         <fieldset disabled={busy} className="grid min-w-0 gap-4">
           <div className="space-y-2">
-            <Label htmlFor="multiplayer-create-display-name">Display Name</Label>
+            <Label htmlFor="multiplayer-create-display-name">Display name</Label>
             <Input
               id="multiplayer-create-display-name"
+              disabled={busy}
               value={formState.displayName}
               onChange={(event) => {
                 onFormStateChange({
@@ -77,6 +78,7 @@ export function CreateLobbyDialog({
           <div className="space-y-2">
             <Label htmlFor="multiplayer-create-game">Game</Label>
             <Select
+              disabled={busy}
               value={formState.gameId}
               onValueChange={(nextGameId) => {
                 onFormStateChange(
@@ -97,6 +99,7 @@ export function CreateLobbyDialog({
           <div className="space-y-2">
             <Label htmlFor="multiplayer-create-mode">Mode</Label>
             <Select
+              disabled={busy}
               value={formState.mode}
               onValueChange={(nextMode) => {
                 onFormStateChange(buildUpdatedLobbyModeState(formState, nextMode));
@@ -118,6 +121,7 @@ export function CreateLobbyDialog({
           <div className="space-y-2">
             <Label htmlFor="multiplayer-create-map">Track / Level</Label>
             <Select
+              disabled={busy}
               value={formState.trackOrLevel}
               onValueChange={(value) => {
                 onFormStateChange({
@@ -143,6 +147,7 @@ export function CreateLobbyDialog({
             <div className="space-y-2">
               <Label htmlFor="multiplayer-create-tag-duration">Tag Duration</Label>
               <Select
+                disabled={busy}
                 value={String(formState.tagDurationMinutes)}
                 onValueChange={(value) => {
                   onFormStateChange({
@@ -168,6 +173,7 @@ export function CreateLobbyDialog({
           <div className="space-y-2">
             <Label htmlFor="multiplayer-create-max-players">Max Players</Label>
             <Select
+              disabled={busy}
               value={String(formState.maxPlayers)}
               onValueChange={(value) => {
                 onFormStateChange({
@@ -192,6 +198,7 @@ export function CreateLobbyDialog({
           <div className="space-y-2">
             <Label htmlFor="multiplayer-create-visibility">Lobby Visibility</Label>
             <Select
+              disabled={busy}
               value={formState.isPublic ? "public" : "private"}
               onValueChange={(value) => {
                 onFormStateChange({
@@ -220,11 +227,10 @@ export function CreateLobbyDialog({
         <div className="sticky bottom-0 flex justify-end bg-background py-2">
           <Button
             type="button"
-            size="default"
-            disabled={busy}
             onClick={onCreate}
+            disabled={busy}
           >
-            Create Lobby
+            Create lobby
           </Button>
         </div>
       </DialogContent>

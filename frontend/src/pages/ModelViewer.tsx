@@ -9,11 +9,7 @@ import {
   collectBoneInfluenceRows,
   pinSelectedBoneRow,
 } from "@/components/AnimationViewer/rigToolsState";
-import {
-  ResizableHandle,
-  ResizablePanel,
-  ResizablePanelGroup,
-} from "@/components/ui/resizable";
+import { ModelViewerLayout } from "./ModelViewer/ModelViewerLayout";
 import { ResultAsync, err, ok } from "neverthrow";
 
 import {
@@ -1451,8 +1447,9 @@ export function ModelViewer() {
           const game = DESKTOP_GAMES.find((entry) => entry.id === folderProject?.manifest.game);
           return game ? modelProjectFiles(stem, buffer.value, game.globals) : err("Open a project first");
         }} />
-      <ResizablePanelGroup orientation="horizontal" className="h-full w-full">
-        <ResizablePanel defaultSize={30} minSize={20} className="min-h-0 min-w-0 pr-2">
+      <ModelViewerLayout
+        modelSessionId={gltfUrl ? modelSessionId : null}
+        sidebar={
           <ModelViewerSidebar
             gltfUrl={gltfUrl}
             loading={loading}
@@ -1525,9 +1522,8 @@ export function ModelViewer() {
             weightBrushSettings={weightBrushSettings}
             onBrushSettingsChange={handleWeightBrushSettingsChange}
           />
-        </ResizablePanel>
-        <ResizableHandle withHandle />
-        <ResizablePanel defaultSize={70} minSize={35} className="min-h-0 pl-2">
+        }
+        viewport={
           <ModelViewerViewport
             gltfUrl={gltfUrl}
             scene={scene}
@@ -1553,8 +1549,8 @@ export function ModelViewer() {
             onUndo={handleUndoViewerChange}
             onRedo={handleRedoViewerChange}
           />
-        </ResizablePanel>
-      </ResizablePanelGroup>
+        }
+      />
     </div>
   );
 }

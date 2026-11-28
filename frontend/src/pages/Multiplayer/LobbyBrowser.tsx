@@ -33,6 +33,12 @@ export function LobbyBrowser({
 }: LobbyBrowserProps) {
   const controlsDisabled = busy || isPreloading;
   const [isJoinLobbyOpen, setIsJoinLobbyOpen] = useState(false);
+  const [action, setAction] = useState<"create" | "code" | "quick" | null>(null);
+  const pendingText = isPreloading
+    ? "Preparing game files…"
+    : action === "create" ? "Creating lobby…" : "Joining lobby…";
+  const canClearFilters = !lobbyListErrorText &&
+    (joinGameFilter !== "all" || joinModeFilter !== "all");
 
   return (
     <>
@@ -76,6 +82,14 @@ export function LobbyBrowser({
               Create Lobby
             </Button>
           </div>
+          <MultiplayerLobbyFilters
+            joinGameFilter={joinGameFilter}
+            joinModeFilter={joinModeFilter}
+            busy={controlsDisabled}
+            onJoinGameFilterChange={onJoinGameFilterChange}
+            onJoinModeFilterChange={onJoinModeFilterChange}
+            onRefresh={onRefreshLobbies}
+          />
         </header>
 
         <section className="flex min-h-0 flex-1 flex-col gap-3" aria-label="Open lobbies">
@@ -92,10 +106,21 @@ export function LobbyBrowser({
               <AlertDescription>{lobbyListErrorText}</AlertDescription>
             </Alert>
           ) : null}
+          {action === "quick" && controlsDisabled ? (
+            <p role="status" className="text-sm text-muted-foreground">{pendingText}</p>
+          ) : null}
           <MultiplayerLobbyList
             lobbies={displayedPublicLobbies}
             busy={controlsDisabled}
-            onQuickJoin={onQuickJoinLobby}
+            onClearFilters={canClearFilters ? () => {
+              onJoinGameFilterChange("all");
+              onJoinModeFilterChange("all");
+            } : undefined}
+            listUnavailable={Boolean(lobbyListErrorText)}
+            onQuickJoin={(id) => {
+              setAction("quick");
+              onQuickJoinLobby(id);
+            }}
           />
         </section>
       </main>
@@ -121,7 +146,10 @@ export function LobbyBrowser({
         errorText={errorText}
         onOpenChange={onCreateLobbyOpenChange}
         onFormStateChange={onFormStateChange}
-        onCreate={onCreateLobby}
+        onCreate={() => {
+          setAction("create");
+          onCreateLobby();
+        }}
       />
     </>
   );

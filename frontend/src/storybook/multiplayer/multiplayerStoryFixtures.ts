@@ -70,7 +70,7 @@ export function createSessionStoryProps(
     hasLocalParticipant: participant !== undefined, showDebugOverlay: false,
     connectionStatus: "connected", currentMatchPhase: deriveDisplayedMatchPhase({ lobbyState: lobby.state, uiState: "in-lobby" }), rtcStatusText: "waiting for peers",
     displayedPingMs: participant?.pingMs ?? null, currentMatchKind: deriveMatchKind(lobby.mode), hudLabel: "Lobby HUD",
-    statusText: "Waiting for players", errorText: null, busy: false,
+    statusText: "Waiting for players", errorText: null, busy: false, uiState: "in-lobby",
     activeMatchConfigPresent: false, gameCanvasRef: createRef<HTMLCanvasElement>(),
     canStartLobby: isHost && waiting && lobby.players.length >= 2 && readyPlayerCount === lobby.players.length,
     canForceStartLobby: isHost && waiting && lobby.players.length >= 2 && readyPlayerCount < lobby.players.length,
