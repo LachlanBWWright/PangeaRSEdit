@@ -88,7 +88,7 @@ export const SplineMenu = memo(function SplineMenu({
       onValueChange={(e) => {
         if (e === ADD_SPLINE_ITEM_VALUE) {
           setSplineData((splineData) => {
-            const newItemIndex = initSplineItem(splineData, selectedSpline);
+            const newItemIndex = initSplineItem(splineData, selectedSpline, globals, levelNum);
             if (newItemIndex !== null) setSelectedSplineItem(newItemIndex);
           });
         } else if (e === NO_SPLINE_ITEM_SELECTED_VALUE) {

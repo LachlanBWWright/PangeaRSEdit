@@ -27,4 +27,11 @@ describe("validateUploadSelection", () => {
     }
     expect(result.error).toContain("GLB, or glTF");
   });
+
+  it("routes an arbitrary filename to BG3X signature checking only when enabled", () => {
+    const file = new File(["BG3X"], "planes.jpg");
+    expect(validateUploadSelection(file).isErr()).toBe(true);
+    const result = validateUploadSelection(file, undefined, true);
+    expect(result.isOk() && result.value.kind).toBe("bg3x");
+  });
 });

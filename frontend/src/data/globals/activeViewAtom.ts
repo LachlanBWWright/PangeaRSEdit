@@ -8,6 +8,7 @@ import {
 } from "../splines/splineAtoms";
 import { SelectedItem } from "../items/itemAtoms";
 import { SelectedWaterBody, SelectedWaterNub } from "../water/waterAtoms";
+import { CustomObjectToPlaceAtom } from "@/editor/subviews/scripts/scriptPlacementSelectionState";
 
 const _activeViewAtom = atom<View>(View.fences);
 
@@ -27,7 +28,10 @@ const _activeViewAtom = atom<View>(View.fences);
  */
 export const ActiveView = atom(
   (get) => get(_activeViewAtom),
-  (_get, set, newView: View) => {
+  (get, set, newView: View) => {
+    if (get(_activeViewAtom) === View.items && newView !== View.items) {
+      set(CustomObjectToPlaceAtom, null);
+    }
     set(_activeViewAtom, newView);
 
     if (newView !== View.fences && newView !== View.scripts) {

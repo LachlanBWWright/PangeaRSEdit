@@ -29,6 +29,7 @@ import {
   validateScriptPackageAssets,
 } from "./scriptAssetValidation";
 import { SCRIPT_IDE_SUPPORT_PATHS } from "./scriptIdePackage";
+import { runtimeLevelNumber } from "./scriptRuntimeLevelNumber";
 
 export const SCRIPT_PACKAGE_MANIFEST_PATH =
   "Data/Scripts/config/manifest.json";
@@ -234,8 +235,11 @@ export function validateScriptPackage(
         errors.push("Invalid levels.json: schema validation failed");
       } else {
         for (const levelKey of Object.keys(projectData.editor.levels)) {
-          const levelNumber = levelKey === "current" ? null : Number(levelKey);
-          if (levelNumber !== null && runtimeLevelsParse.data.levels[String(levelNumber)] === undefined) {
+          if (levelKey === "current") continue;
+          const runtimeKey = String(runtimeLevelNumber(projectData.gameId, Number(levelKey)));
+          const levels = runtimeLevelsParse.data.levels;
+          // Older Cro-Mag archives used the editor's track number in levels.json.
+          if (levels[runtimeKey] === undefined && levels[levelKey] === undefined) {
             errors.push(`Missing runtime level configuration for level '${levelKey}'`);
           }
         }

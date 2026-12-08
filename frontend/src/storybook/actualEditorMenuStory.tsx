@@ -11,6 +11,7 @@ import { openFile } from "@/editor/loadLogic/openFile";
 import { View } from "@/editor/viewEnum";
 import { SelectedItem } from "@/data/items/itemAtoms";
 import { MenuSection } from "@/editor/gameViews/MenuSection";
+import { LevelMetadataMenu } from "@/editor/subviews/metadata/LevelMetadataMenu";
 import { StandardEditorToolbar } from "@/editor/toolbars/StandardEditorToolbar";
 import { Bugdom1EditorToolbar } from "@/editor/toolbars/Bugdom1EditorToolbar";
 import { Nanosaur1EditorToolbar } from "@/editor/toolbars/Nanosaur1EditorToolbar";
@@ -67,7 +68,7 @@ export const EDITOR_MENUS: readonly GameMenuConfig[] = [
       { label: "Scripts", view: View.scripts },
       { label: "Terrain", view: View.tiles },
       { label: "Visual Tiles", view: View.supertiles },
-      { label: "Metadata", view: View.vertexColors },
+      { label: "Level Scale", view: View.vertexColors },
     ],
   },
   {
@@ -177,11 +178,11 @@ const EMPTY_SPLINE_DATA: SplineData = {
   SpIt: {},
 };
 
-function createStoryStore(config: GameMenuConfig, initialView?: View) {
+function createStoryStore(config: GameMenuConfig, initialView?: View, levelNumber = 1) {
   const store = createStore();
   store.set(Globals, GLOBALS_BY_GAME[config.game]);
   store.set(ActiveView, initialView ?? config.tabs[0]?.view ?? View.items);
-  store.set(LevelNumber, 1);
+  store.set(LevelNumber, levelNumber);
   store.set(CanvasViewMode, CanvasView.TWO_D);
   return store;
 }
@@ -221,6 +222,10 @@ function ActualMenu({ config, ...props }: MenuProps) {
   const view = useAtomValue(ActiveView);
   const { headerData, setHeaderData, terrainData, setTerrainData, mapImages, setMapImages, itemData, setItemData, liquidData, setLiquidData, fenceData, setFenceData, splineData, setSplineData } = props;
   const applyLevelScale = () => undefined;
+
+  if (view === View.metadata) {
+    return <LevelMetadataMenu terrainData={terrainData} setTerrainData={setTerrainData} />;
+  }
 
   if (config.game === Game.MIGHTY_MIKE) {
     if (view === View.items) return <MightyMikeItemMenu itemData={itemData} setItemData={setItemData} headerData={headerData} setHeaderData={setHeaderData} />;
@@ -284,16 +289,22 @@ function EditorMenuPanel({
   const [splineData, setSplineData] = useImmer<SplineData>(level.splineData ?? EMPTY_SPLINE_DATA);
   const [mapImages, setMapImages] = useState(initialMapImages);
   const view = useAtomValue(ActiveView);
-  const selectedTab = config.tabs.find((tab) => tab.view === view) ?? config.tabs[0];
+  const selectedTab = view === View.metadata
+    ? "Metadata"
+    : config.tabs.find((tab) => tab.view === view)?.label ?? "";
   const replaceMapImages = (next: HTMLCanvasElement[]) => setMapImages(next);
   const noOp = () => undefined;
   const props = { headerData, setHeaderData, terrainData, setTerrainData, mapImages, setMapImages: replaceMapImages, undoData: noOp, redoData: noOp, dataHistory: { items: [], index: 0 }, config, itemData, setItemData, liquidData, setLiquidData, fenceData, setFenceData, splineData, setSplineData };
 
   return (
-    <div data-storybook-editor-menu data-editor-game={config.name} data-editor-tab={selectedTab?.label ?? ""}>
+    <div data-storybook-editor-menu data-editor-game={config.name} data-editor-tab={selectedTab}>
       <div className="min-w-0">
         <div data-editor-menu-toolbar className="min-w-0 border-b border-gray-700 p-2"><EditorToolbar config={config} hasSupertiles={Boolean(terrainData.STgd)} /></div>
-        <div data-editor-menu-surface><MenuSection><ActualMenu {...props} /></MenuSection></div>
+        <div data-editor-menu-surface>
+          <MenuSection key={view} fullHeight={view === View.scripts || view === View.metadata}>
+            <ActualMenu {...props} />
+          </MenuSection>
+        </div>
       </div>
     </div>
   );
@@ -302,11 +313,13 @@ function EditorMenuPanel({
 function StoryPanel({
   config,
   initialView,
+  levelNumber,
 }: {
   config: GameMenuConfig;
   initialView?: View;
+  levelNumber?: number;
 }) {
-  const [store] = useState(() => createStoryStore(config, initialView));
+  const [store] = useState(() => createStoryStore(config, initialView, levelNumber));
   const [level, setLevel] = useState<AtomicLevelData | null>(null);
   const [mapImages, setMapImages] = useState<HTMLCanvasElement[]>([]);
 
@@ -362,10 +375,12 @@ export function enableStoryScripting(): void {
 export function GameEditorStory({
   game,
   view,
+  levelNumber,
 }: {
   game: Game;
   view?: View;
+  levelNumber?: number;
 }) {
   const config = EDITOR_MENUS.find((candidate) => candidate.game === game);
-  return config ? <StoryPanel config={config} initialView={view} /> : null;
+  return config ? <StoryPanel config={config} initialView={view} levelNumber={levelNumber} /> : null;
 }

@@ -322,17 +322,12 @@ describe("Billy Frontier Multiple Levels", () => {
 
   const basePath = join(
     __dirname,
-    "../../../games/billyfrontier/Data/Terrain/",
+    "../../public/assets/billyFrontier/terrain/",
   );
 
   for (const levelFile of levelsToTest) {
     it(`should parse ${levelFile}`, async () => {
       const filePath = join(basePath, levelFile);
-
-      if (!existsSync(filePath)) {
-        console.log(`Skipping ${levelFile} - file not found`);
-        return;
-      }
 
       const data = readFileSync(filePath);
 

@@ -10,6 +10,9 @@ import {
   preparePreviewLevelBytes,
   serializeLevelDownloadBytes,
 } from "@/data/level-io/serializeLevelBytes";
+import { parseMetadataResourceFork } from "@/editor/subviews/metadata/metadataResource";
+import { validateLevelPlayability } from "@/validation/levelPlayability";
+import { ItemType as OttoItem } from "@/data/items/ottoItemType";
 
 function minimalLevelData(): Record<string, unknown> {
   return {
@@ -136,6 +139,30 @@ describe("level byte serialization boundaries", () => {
     expect(withoutMetadata.isOk()).toBe(true);
     if (withMetadataDisabled.isOk() && withoutMetadata.isOk()) {
       expect(withMetadataDisabled.value[0]?.bytes).toEqual(withoutMetadata.value[0]?.bytes);
+    }
+  });
+
+  it("validates inactive zipline pairing the same way as the serialized preview metadata", async () => {
+    const data = {
+      ...minimalLevelData(),
+      Itms: { 1000: { name: "Terrain Items List", order: 0, obj: [
+        { x: 1, z: 1, type: OttoItem.ZipLinePost, flags: 0, p0: 0, p1: 0, p2: 0, p3: 0 },
+      ] } },
+      Meta: { 1000: { name: "Level Metadata", order: 0, obj: {
+        schemaVersion: 1, game: "ottomatic", identity: "Apocalypse",
+        properties: { "level.zipLines": "false" },
+      } } },
+    };
+    for (const enabled of [true, false]) {
+      const preview = await preparePreviewLevelBytes({
+        levelData: data, globals: OttoGlobals, mapImages: [], levelMetadataEnabled: enabled,
+      });
+      const bytes = preview.match(({ rsrcBytes }) => rsrcBytes, ({ message }) => expect.fail(message));
+      if (!bytes) expect.fail("Expected preview resource bytes");
+      const decoded = await parseMetadataResourceFork(Uint8Array.from(bytes).buffer, OttoGlobals.STRUCT_SPECS);
+      expect(decoded.isOk()).toBe(enabled);
+      if (decoded.isOk()) expect(decoded.value?.properties["level.zipLines"]).toBe("false");
+      expect(validateLevelPlayability(data, Game.OTTO_MATIC, false, enabled).isOk()).toBe(enabled);
     }
   });
 

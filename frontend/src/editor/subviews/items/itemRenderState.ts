@@ -10,6 +10,7 @@ import {
 } from "@/data/items/liquidPatchItems";
 import type { GlobalsInterface } from "@/data/globals/globals";
 import type { HoverTagInfo } from "@/editor/subviews/shared/nodeVisuals";
+import type { ItemModelFootprint } from "./itemModelFootprint";
 
 export function getItemBoxPosition(
   x: number,
@@ -18,15 +19,33 @@ export function getItemBoxPosition(
   return { x: x - ITEM_BOX_OFFSET, z: z - ITEM_BOX_OFFSET };
 }
 
+export function getStandardItemLayout(
+  x: number, z: number, anchorAtItem: boolean, footprint: ItemModelFootprint | undefined,
+) {
+  if (!anchorAtItem) {
+    return {
+      origin: getItemBoxPosition(x, z),
+      bounds: { x: 0, z: 0, width: ITEM_BOX_SIZE, height: ITEM_BOX_SIZE },
+      dragOffset: ITEM_BOX_OFFSET,
+    };
+  }
+  return {
+    origin: { x, z },
+    bounds: footprint ?? { x: -ITEM_BOX_OFFSET, z: -ITEM_BOX_OFFSET, width: ITEM_BOX_SIZE, height: ITEM_BOX_SIZE },
+    dragOffset: 0,
+  };
+}
+
 export function getDefaultItemHoverTag(
   globals: GlobalsInterface,
   itemType: number,
   itemX: number,
   itemZ: number,
   isSelected: boolean,
+  width = ITEM_BOX_SIZE,
 ): HoverTagInfo {
   return {
-    x: itemX + ITEM_BOX_SIZE + ITEM_TAG_GAP,
+    x: itemX + width + ITEM_TAG_GAP,
     y: itemZ,
     text: getItemName(globals, itemType),
     fill: isSelected ? "red" : "blue",

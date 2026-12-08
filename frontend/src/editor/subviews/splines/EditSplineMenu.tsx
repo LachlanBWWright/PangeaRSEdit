@@ -20,6 +20,9 @@ import {
 } from "@/data/splines/splineTypeDetection";
 import { removeSplineAtIndex } from "@/editor/subviews/splines/editSplineMenuState";
 import { MapSelection } from "../shared/MapSelection";
+import { initSplineItem } from "./editSplineItemMenuState";
+import { Globals } from "@/data/globals/globals";
+import { LevelNumber } from "@/data/globals/levelNumber";
 
 export function EditSplineMenu({
   splineData,
@@ -29,6 +32,8 @@ export function EditSplineMenu({
   setSplineData: Updater<SplineData>;
 }) {
   const selectedSpline = useAtomValue(SelectedSpline);
+  const globals = useAtomValue(Globals);
+  const levelNum = useAtomValue(LevelNumber);
   const [, setSelectedSpline] = useAtom(SelectedSpline);
   const [, setSelectedSplineItem] = useAtom(SelectedSplineItem);
   const [selectedSplineNub, setSelectedSplineNub] = useAtom(SelectedSplineNub);
@@ -298,22 +303,8 @@ export function EditSplineMenu({
           disabled={selectedSpline === undefined}
           onClick={() => {
             setSplineData((splineData) => {
-              if (selectedSpline === undefined) return;
-              const splineItems =
-                splineData.SpIt[SPLINE_KEY_BASE + selectedSpline]?.obj;
-              if (!splineItems) return;
-              splineItems.push({
-                placement: 0,
-                type: 0,
-                p0: 0,
-                p1: 0,
-                p2: 0,
-                p3: 0,
-                flags: 0,
-              });
-              setSelectedSplineItem(splineItems.length - 1);
-              const spline = splineData.Spln[1000]?.obj?.[selectedSpline];
-              if (spline) spline.numItems = splineItems.length;
+              const index = initSplineItem(splineData, selectedSpline, globals, levelNum);
+              if (index !== null) setSelectedSplineItem(index);
             });
           }}
         >

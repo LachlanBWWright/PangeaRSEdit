@@ -8,6 +8,7 @@ export interface DownloadDialogState {
   readonly normalLaunch: boolean;
   readonly terrainDataBytes: Uint8Array | null;
   readonly terrainRsrcBytes: Uint8Array | null;
+  readonly canLaunchLevel?: (levelNumber: number) => boolean;
 }
 
 export const INITIAL_DOWNLOAD_DIALOG_STATE: DownloadDialogState = {
@@ -25,6 +26,7 @@ export function openCustomLevelDialog(
   level: number,
   terrainDataBytes: Uint8Array | null,
   terrainRsrcBytes: Uint8Array | null,
+  canLaunchLevel?: (levelNumber: number) => boolean,
 ): DownloadDialogState {
   return {
     game,
@@ -33,6 +35,7 @@ export function openCustomLevelDialog(
     normalLaunch: false,
     terrainDataBytes,
     terrainRsrcBytes,
+    ...(canLaunchLevel ? { canLaunchLevel } : {}),
   };
 }
 

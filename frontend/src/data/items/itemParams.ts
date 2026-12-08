@@ -19,6 +19,7 @@ export interface Citation {
 export interface FlagDescriptionSource {
   index: number;
   description: string;
+  canEnable?: boolean;
   codeSample: CodeSample;
   additionalCodeSamples?: CodeSample[];
 }
@@ -26,6 +27,7 @@ export interface FlagDescriptionSource {
 export interface FlagDescription {
   index: number;
   description: string;
+  canEnable?: boolean;
   defaultCitation: Citation;
   additionalCitations?: Citation[];
 }
@@ -34,6 +36,9 @@ export type ParamDescriptionSource =
   | {
       type: "Integer";
       description: string;
+      min?: number;
+      max?: number;
+      defaultValue?: number;
       codeSample: CodeSample;
       additionalCodeSamples?: CodeSample[];
     }
@@ -45,6 +50,7 @@ export type ParamDescriptionSource =
       /** Rotation parameter: value * (2π / divisions) = angle in radians */
       type: "Rotation";
       description: string;
+      defaultValue?: number;
       /** Number of discrete rotation steps (e.g., 4 for 0/90/180/270°) */
       divisions: number;
       /** Human-readable multiplier string (e.g., "PI/2", "PI2/8") */
@@ -57,6 +63,7 @@ export type ParamDescriptionSource =
       type: "TypeSelector";
       description: string;
       options: Record<number, string>;
+      defaultValue?: number;
       codeSample: CodeSample;
       additionalCodeSamples?: CodeSample[];
     }
@@ -67,6 +74,9 @@ export type ParamDescription =
   | {
       type: "Integer";
       description: string;
+      min?: number;
+      max?: number;
+      defaultValue?: number;
       defaultCitation: Citation;
       additionalCitations?: Citation[];
     }
@@ -79,6 +89,7 @@ export type ParamDescription =
   | {
       type: "Rotation";
       description: string;
+      defaultValue?: number;
       divisions: number;
       multiplier: string;
       defaultCitation: Citation;
@@ -88,6 +99,7 @@ export type ParamDescription =
       type: "TypeSelector";
       description: string;
       options: Record<number, string>;
+      defaultValue?: number;
       defaultCitation: Citation;
       additionalCitations?: Citation[];
     }
@@ -145,6 +157,7 @@ function normalizeFlagDescription(
   return {
     index: flag.index,
     description: flag.description,
+    canEnable: flag.canEnable,
     defaultCitation: toCitation(game, flag.description, flag.codeSample),
     additionalCitations: toAdditionalCitations(
       game,
@@ -154,7 +167,7 @@ function normalizeFlagDescription(
   };
 }
 
-function normalizeParamDescription(
+export function normalizeParamDescription(
   game: string,
   param: ParamDescriptionSource,
 ): ParamDescription {
@@ -166,6 +179,9 @@ function normalizeParamDescription(
     return {
       type: "Integer",
       description: param.description,
+      min: param.min,
+      max: param.max,
+      defaultValue: param.defaultValue,
       defaultCitation: toCitation(game, param.description, param.codeSample),
       additionalCitations: toAdditionalCitations(
         game,
@@ -179,6 +195,7 @@ function normalizeParamDescription(
     return {
       type: "Rotation",
       description: param.description,
+      defaultValue: param.defaultValue,
       divisions: param.divisions,
       multiplier: param.multiplier,
       defaultCitation: toCitation(game, param.description, param.codeSample),
@@ -195,6 +212,7 @@ function normalizeParamDescription(
       type: "TypeSelector",
       description: param.description,
       options: param.options,
+      defaultValue: param.defaultValue,
       defaultCitation: toCitation(game, param.description, param.codeSample),
       additionalCitations: toAdditionalCitations(
         game,

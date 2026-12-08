@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { err } from "neverthrow";
+import { err, ok } from "neverthrow";
+import { Game } from "@/data/globals/globals";
 import type { Level } from "@/data/levels";
 
 const getFeatureFlagsMock = vi.fn();
@@ -55,5 +56,16 @@ describe("download level validation gate", () => {
 
     expect(result.isOk()).toBe(true);
     expect(validateLevelBytesForGameMock).not.toHaveBeenCalled();
+  });
+
+  it("validates the native stage inferred from the downloaded resource name", async () => {
+    getFeatureFlagsMock.mockReturnValue({ levelValidation: true });
+    validateLevelBytesForGameMock.mockResolvedValue(ok(undefined));
+    const { downloadLevelArchive } = await import("./downloadLevelUtils");
+    const result = await downloadLevelArchive({ ...level, rsrcFile: "/Apocalypse.ter.rsrc" });
+    expect(result.isOk()).toBe(true);
+    expect(validateLevelBytesForGameMock).toHaveBeenCalledWith(
+      Game.OTTO_MATIC, null, new Uint8Array([1, 2, 3]), { levelNumber: 3, purpose: "download" },
+    );
   });
 });

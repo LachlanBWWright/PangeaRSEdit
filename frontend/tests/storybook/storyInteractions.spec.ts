@@ -45,3 +45,13 @@ test("production stories complete their expected state transitions", async ({ pa
   await page.getByRole("combobox", { name: "Game" }).click();
   await expect(page.getByRole("option").first()).toBeVisible();
 });
+
+test("custom object authoring fits a narrow viewport", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.goto("/iframe.html?id=pages-custom-objects--create-first-object&viewMode=story");
+  await expect(page.getByRole("combobox", { name: "Patrol Beacon visual type" })).toBeVisible();
+  await expect(page.getByRole("combobox", { name: "Game" })).toHaveText("Otto Matic");
+  await expect(page.locator(".sb-errordisplay")).toBeHidden();
+  const overflow = await page.locator("main").evaluate((main) => main.scrollWidth - main.clientWidth);
+  expect(overflow).toBeLessThanOrEqual(1);
+});

@@ -9,6 +9,7 @@ import {
   extractTilesFromBuffer,
 } from "@/data/processors/classicProprocessor";
 import { preprocessJson } from "@/data/processors/ottoPreprocessor";
+import { normalizeMetadataResourceFromFork } from "@/editor/subviews/metadata/metadataResource";
 import { fixNullToZero } from "@/data/processors/nullToZeroFixer";
 import { validateLevelDataForGame } from "@/validation/validateLevelForGame";
 import { mapErr } from "@/utils/mapErr";
@@ -135,7 +136,9 @@ async function parseRsrcLevelBytes(
     return err(levelIoError("parse.failed", "Parsed level data is not an object"));
   }
 
-  const parsedLevelData = parsedJsonResult.value;
+  const metadata = normalizeMetadataResourceFromFork(parsedJsonResult.value);
+  if (metadata.isErr()) return err(levelIoError("parse.failed", metadata.error));
+  const parsedLevelData = metadata.value;
   fixNullToZero(parsedLevelData);
   const preprocessResult = preprocessJson(parsedLevelData, globals);
   if (preprocessResult.isErr()) {

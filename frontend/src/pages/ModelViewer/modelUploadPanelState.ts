@@ -39,6 +39,7 @@ export function getUploadDropzoneText(awaitingSkeleton: boolean): {
 interface ProcessUploadSelectionArgs {
   readonly file: File;
   readonly awaitingSkeleton: boolean;
+  readonly allowBG3X?: boolean;
   readonly handleSkeletonFileSelect: (file?: File) => void;
   readonly handleBg3dFileSelect: (file: File) => void;
 }
@@ -47,6 +48,7 @@ interface ProcessUploadSelectionArgs {
 export function processUploadSelection({
   file,
   awaitingSkeleton,
+  allowBG3X,
   handleSkeletonFileSelect,
   handleBg3dFileSelect,
 }: ProcessUploadSelectionArgs): void {
@@ -61,7 +63,7 @@ export function processUploadSelection({
     return;
   }
 
-  if (isSupportedModelFile(file.name)) {
+  if (allowBG3X || isSupportedModelFile(file.name)) {
     handleBg3dFileSelect(file);
     return;
   }

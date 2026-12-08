@@ -35,6 +35,14 @@ export function inferLevelNumberFromFilename(
 ): number | undefined {
   const raw = filename.split("/").pop() ?? filename;
   const base = raw.toLowerCase().replace(/\.rsrc$/, "");
+  switch (base) {
+    case "town_duel.ter": return BillyFrontierLevelType.TownDuel1;
+    case "town_shootout.ter": return BillyFrontierLevelType.TownShootout;
+    case "town_stampede.ter": return BillyFrontierLevelType.TownStampede;
+    case "swamp_duel.ter": return BillyFrontierLevelType.SwampDuel1;
+    case "swamp_shootout.ter": return BillyFrontierLevelType.SwampShootout;
+    case "swamp_stampede.ter": return BillyFrontierLevelType.SwampStampede;
+  }
   const match = BILLY_FRONTIER_AREAS.find(
     (l) => base === l.terrainFile.toLowerCase(),
   );

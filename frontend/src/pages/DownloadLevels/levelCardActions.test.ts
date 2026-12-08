@@ -1,10 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { err, okAsync } from "neverthrow";
+import { err, ok, okAsync } from "neverthrow";
+import type { PlayInBrowser } from "./levelCardActions";
 import { Game } from "@/data/globals/globals";
 import type { Level } from "@/data/levels";
 
 const fetchPlayBytesMock = vi.fn();
-const validateLevelBytesForGameMock = vi.fn();
+const parseRuntimeLevelForValidationMock = vi.fn();
+const validateRuntimeLevelForStageMock = vi.fn();
 const getFeatureFlagsMock = vi.fn();
 const toastErrorMock = vi.fn();
 
@@ -15,7 +17,8 @@ vi.mock("./downloadLevelUtils", () => ({
 }));
 
 vi.mock("@/data/level-io/levelValidationGate", () => ({
-  validateLevelBytesForGame: validateLevelBytesForGameMock,
+  parseRuntimeLevelForValidation: parseRuntimeLevelForValidationMock,
+  validateRuntimeLevelForStage: validateRuntimeLevelForStageMock,
 }));
 
 vi.mock("@/config/featureFlags", () => ({
@@ -46,9 +49,8 @@ describe("play level validation gate", () => {
   it("does not launch when validation fails", async () => {
     const bytes = new Uint8Array(new ArrayBuffer(1));
     fetchPlayBytesMock.mockReturnValue(okAsync([null, bytes]));
-    validateLevelBytesForGameMock.mockResolvedValue(
-      err("missing required level resource"),
-    );
+    parseRuntimeLevelForValidationMock.mockResolvedValue(ok({}));
+    validateRuntimeLevelForStageMock.mockReturnValue(err("missing required level resource"));
     const onPlayInBrowser = vi.fn();
     const setIsFetchingPlay = vi.fn();
 
@@ -61,6 +63,10 @@ describe("play level validation gate", () => {
 
     await vi.waitFor(() => expect(setIsFetchingPlay).toHaveBeenLastCalledWith(false));
     expect(onPlayInBrowser).not.toHaveBeenCalled();
+    expect(parseRuntimeLevelForValidationMock).toHaveBeenCalledWith(Game.OTTO_MATIC, null, bytes);
+    expect(validateRuntimeLevelForStageMock).toHaveBeenCalledWith(
+      {}, Game.OTTO_MATIC, { levelNumber: 0, purpose: "preview" },
+    );
     expect(toastErrorMock).toHaveBeenCalledWith(
       "Level validation failed: missing required level resource",
     );
@@ -69,8 +75,9 @@ describe("play level validation gate", () => {
   it("launches after validation passes", async () => {
     const bytes = new Uint8Array(new ArrayBuffer(1));
     fetchPlayBytesMock.mockReturnValue(okAsync([null, bytes]));
-    validateLevelBytesForGameMock.mockResolvedValue(okAsync(undefined));
-    const onPlayInBrowser = vi.fn();
+    parseRuntimeLevelForValidationMock.mockResolvedValue(ok({}));
+    validateRuntimeLevelForStageMock.mockReturnValueOnce(ok(undefined)).mockReturnValueOnce(err("invalid stage"));
+    const onPlayInBrowser = vi.fn<PlayInBrowser>();
     const setIsFetchingPlay = vi.fn();
 
     const { createPlayInBrowserHandler } = await import("./levelCardActions");
@@ -86,6 +93,13 @@ describe("play level validation gate", () => {
       0,
       null,
       bytes,
+      expect.any(Function),
     );
+    const canLaunchLevel = onPlayInBrowser.mock.lastCall?.[4];
+    expect(canLaunchLevel?.(2)).toBe(false);
+    expect(validateRuntimeLevelForStageMock).toHaveBeenLastCalledWith(
+      {}, Game.OTTO_MATIC, { levelNumber: 2, purpose: "preview" },
+    );
+    expect(parseRuntimeLevelForValidationMock).toHaveBeenCalledTimes(1);
   });
 });

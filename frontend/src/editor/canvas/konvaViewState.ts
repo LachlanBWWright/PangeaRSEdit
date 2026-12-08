@@ -1,4 +1,7 @@
 import type Konva from "konva";
+import type { Game } from "@/data/globals/globals";
+import { canPlaceTerrainItem, getTerrainParameterDefinitions, type ItemParameterContext } from "@/data/items/itemParameterDefinitions";
+import { getItemParameterDefaults } from "@/data/items/itemParameterValues";
 import type {
   HeaderData,
   ItemData,
@@ -46,16 +49,16 @@ export function addPlacedItem(
   x: number,
   z: number,
   type: number,
+  game: Game,
+  context?: ItemParameterContext,
 ): void {
+  if (!canPlaceTerrainItem(game, type, context)) return;
   data.Itms[1000].obj.push({
     x,
     z,
     type,
     flags: 0,
-    p0: 0,
-    p1: 0,
-    p2: 0,
-    p3: 0,
+    ...getItemParameterDefaults(getTerrainParameterDefinitions(game, type, context)),
   });
 }
 

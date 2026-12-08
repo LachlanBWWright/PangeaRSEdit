@@ -20,20 +20,6 @@ export function getSelectedMightyMikeItem(
   return itemData.Itms?.[1000]?.obj?.[selectedItem] ?? null;
 }
 
-export function updateSelectedMightyMikeItemType(
-  itemData: ItemData,
-  selectedItem: number | undefined,
-  itemType: number,
-): void {
-  if (selectedItem === undefined) {
-    return;
-  }
-  const item = itemData.Itms[1000]?.obj?.[selectedItem];
-  if (item) {
-    item.type = itemType;
-  }
-}
-
 export function updateSelectedMightyMikeItemPosition(
   itemData: ItemData,
   selectedItem: number | undefined,
@@ -46,21 +32,6 @@ export function updateSelectedMightyMikeItemPosition(
   const item = itemData.Itms[1000]?.obj?.[selectedItem];
   if (item) {
     item[axis] = value;
-  }
-}
-
-export function updateSelectedMightyMikeItemParam(
-  itemData: ItemData,
-  selectedItem: number | undefined,
-  paramKey: "p0" | "p1" | "p2" | "p3",
-  value: number,
-): void {
-  if (selectedItem === undefined) {
-    return;
-  }
-  const item = itemData.Itms[1000]?.obj?.[selectedItem];
-  if (item) {
-    item[paramKey] = value;
   }
 }
 

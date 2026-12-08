@@ -33,7 +33,7 @@ export const splineItemTypeNames: Record<SplineItemType, string> = {
 // Parameter descriptions for each spline item type
 export const bugdomSplineItemTypeParams: Record<SplineItemType, ItemParamsSource> = {
   [SplineItemType.Enemy_BoxerFly]: {
-    flags: "Spline item flags",
+    flags: "Runtime item flags (ITEM_FLAGS_INUSE is set by spline priming)",
     p0: "Unused",
     p1: "Unused",
     p2: "Unused",
@@ -41,7 +41,7 @@ export const bugdomSplineItemTypeParams: Record<SplineItemType, ItemParamsSource
   },
 
   [SplineItemType.Enemy_Slug]: {
-    flags: "Spline item flags",
+    flags: "Runtime item flags (ITEM_FLAGS_INUSE is set by spline priming)",
     p0: "Unused",
     p1: "Unused",
     p2: "Unused",
@@ -49,13 +49,13 @@ export const bugdomSplineItemTypeParams: Record<SplineItemType, ItemParamsSource
   },
 
   [SplineItemType.Enemy_Ant]: {
-    flags: "Ant behavior flags",
+    flags: "Runtime item flags (ITEM_FLAGS_INUSE is set by spline priming)",
     p0: {
       type: "Integer",
-      description: "Ant type: 0=Normal ant, 1=Rock throwing ant",
+      description: "Ant attack: 1=rock; any other value=spear",
       codeSample: {
         code: "rockThrower = itemPtr->parm[0] == 1;    // see if rock thrower\n// ...\nnewObj->RockThrower = rockThrower;",
-        fileName: "Enemy_Ant.c",
+        fileName: "src/Enemies/Enemy_Ant.c",
         lineNumber: 149,
       },
     },
@@ -69,7 +69,7 @@ export const bugdomSplineItemTypeParams: Record<SplineItemType, ItemParamsSource
           description: "Aggressive behavior flag",
           codeSample: {
             code: "newObj->Aggressive = itemPtr->parm[3] & 1;    // see if aggressive",
-            fileName: "Enemy_Ant.c",
+            fileName: "src/Enemies/Enemy_Ant.c",
             lineNumber: 155,
           },
         },
@@ -78,15 +78,16 @@ export const bugdomSplineItemTypeParams: Record<SplineItemType, ItemParamsSource
   },
 
   [SplineItemType.HoneycombPlatform]: {
-    flags: "Platform behavior flags",
+    flags: "Runtime item flags (ITEM_FLAGS_INUSE is set by spline priming)",
     p0: "Unused",
     p1: {
       type: "Integer",
       description:
         "Platform height level (0=default height of 11, otherwise use value)",
+      min: 0,
       codeSample: {
         code: "if (itemPtr->parm[1] == 0)\n    h = 11;\nelse\n    h = itemPtr->parm[1];\n// ...\ngNewObjectDefinition.coord.y = (h * -50.0f);",
-        fileName: "Items2.c",
+        fileName: "src/Items/Items2.c",
         lineNumber: 872,
       },
     },
@@ -99,7 +100,7 @@ export const bugdomSplineItemTypeParams: Record<SplineItemType, ItemParamsSource
           description: "Small platform size flag",
           codeSample: {
             code: "Boolean isSmall = itemPtr->parm[3] & (1<<1);\n// ...\nif (isSmall)\n    gNewObjectDefinition.scale = HONEYCOMB_PLATFORM_SCALE2;",
-            fileName: "Items2.c",
+            fileName: "src/Items/Items2.c",
             lineNumber: 867,
           },
         },
@@ -108,7 +109,7 @@ export const bugdomSplineItemTypeParams: Record<SplineItemType, ItemParamsSource
           description: "Zigzag movement flag",
           codeSample: {
             code: "Boolean zigzag = itemPtr->parm[3] & (1<<2);\n// ...\nnewObj->ZigZag = zigzag;",
-            fileName: "Items2.c",
+            fileName: "src/Items/Items2.c",
             lineNumber: 868,
           },
         },
@@ -117,7 +118,7 @@ export const bugdomSplineItemTypeParams: Record<SplineItemType, ItemParamsSource
   },
 
   [SplineItemType.Enemy_Mosquito]: {
-    flags: "Mosquito behavior flags",
+    flags: "Runtime item flags (ITEM_FLAGS_INUSE is set by spline priming)",
     p0: "Unused",
     p1: "Unused",
     p2: "Unused",
@@ -125,7 +126,7 @@ export const bugdomSplineItemTypeParams: Record<SplineItemType, ItemParamsSource
   },
 
   [SplineItemType.Foot]: {
-    flags: "Foot behavior flags",
+    flags: "Runtime item flags (ITEM_FLAGS_INUSE is set by spline priming)",
     p0: "Unused",
     p1: "Unused",
     p2: "Unused",
@@ -133,7 +134,7 @@ export const bugdomSplineItemTypeParams: Record<SplineItemType, ItemParamsSource
   },
 
   [SplineItemType.Enemy_Spider]: {
-    flags: "Spider behavior flags",
+    flags: "Runtime item flags (ITEM_FLAGS_INUSE is set by spline priming)",
     p0: "Unused",
     p1: "Unused",
     p2: "Unused",
@@ -141,7 +142,7 @@ export const bugdomSplineItemTypeParams: Record<SplineItemType, ItemParamsSource
   },
 
   [SplineItemType.Enemy_Caterpiller]: {
-    flags: "Caterpillar behavior flags",
+    flags: "Runtime item flags (ITEM_FLAGS_INUSE is set by spline priming)",
     p0: "Unused",
     p1: "Unused",
     p2: "Unused",
@@ -149,7 +150,7 @@ export const bugdomSplineItemTypeParams: Record<SplineItemType, ItemParamsSource
   },
 
   [SplineItemType.Enemy_Larva]: {
-    flags: "Larva behavior flags",
+    flags: "Runtime item flags (ITEM_FLAGS_INUSE is set by spline priming)",
     p0: "Unused",
     p1: "Unused",
     p2: "Unused",
@@ -157,7 +158,7 @@ export const bugdomSplineItemTypeParams: Record<SplineItemType, ItemParamsSource
   },
 
   [SplineItemType.Enemy_WorkerBee]: {
-    flags: "Worker bee behavior flags",
+    flags: "Runtime item flags (ITEM_FLAGS_INUSE is set by spline priming)",
     p0: "Unused",
     p1: "Unused",
     p2: "Unused",
@@ -165,7 +166,7 @@ export const bugdomSplineItemTypeParams: Record<SplineItemType, ItemParamsSource
   },
 
   [SplineItemType.Enemy_Roach]: {
-    flags: "Roach behavior flags",
+    flags: "Runtime item flags (ITEM_FLAGS_INUSE is set by spline priming)",
     p0: "Unused",
     p1: "Unused",
     p2: "Unused",
@@ -173,7 +174,7 @@ export const bugdomSplineItemTypeParams: Record<SplineItemType, ItemParamsSource
   },
 
   [SplineItemType.Enemy_Skippy]: {
-    flags: "Skippy behavior flags",
+    flags: "Runtime item flags (ITEM_FLAGS_INUSE is set by spline priming)",
     p0: "Unused",
     p1: "Unused",
     p2: "Unused",

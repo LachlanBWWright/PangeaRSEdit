@@ -5,6 +5,7 @@ import type { Level } from "@/data/levels";
 import { getFeatureFlags } from "@/config/featureFlags";
 import { validateLevelBytesForGame } from "@/data/level-io/levelValidationGate";
 import { GAME_KEY_TO_ENUM } from "@/data/levels";
+import { inferPreviewLevelFromFilename } from "@/editor/utils/gamePortConfig";
 
 interface DownloadTarget {
   name: string;
@@ -133,7 +134,12 @@ async function validateFetchedLevel(
   }
   const dataBytes = pairs.find((pair) => pair.url === level.terFile)?.data ?? null;
   const rsrcBytes = pairs.find((pair) => pair.url === level.rsrcFile)?.data ?? null;
-  return validateLevelBytesForGame(game, dataBytes, rsrcBytes);
+  const levelNumber = level.previewLevelNumber ?? pairs
+    .map(({ name }) => inferPreviewLevelFromFilename(game, name))
+    .find((value) => value !== undefined);
+  return validateLevelBytesForGame(game, dataBytes, rsrcBytes,
+    levelNumber === undefined ? undefined : { levelNumber, purpose: "download" },
+  );
 }
 
 /** Downloads the remote level payloads and packages them into a zip archive. */

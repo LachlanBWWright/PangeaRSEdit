@@ -24,7 +24,7 @@ export const billyFrontierSplineItemTypeParams: Record<
   ItemParamsSource
 > = {
   [SplineItemType.PrimeStampedeKangaCow]: {
-    flags: "Stampede Kanga Cow behavior flags",
+    flags: "No authored behavior bits are read; the engine manages the runtime in-use flag",
     p0: "Unused",
     p1: "Unused",
     p2: "Unused",
@@ -32,7 +32,7 @@ export const billyFrontierSplineItemTypeParams: Record<
   },
 
   [SplineItemType.PrimeStampedeCamera]: {
-    flags: "Stampede camera behavior flags",
+    flags: "No authored behavior bits are read; the engine manages the runtime in-use flag",
     p0: "Unused",
     p1: "Unused",
     p2: "Unused",
@@ -40,11 +40,13 @@ export const billyFrontierSplineItemTypeParams: Record<
   },
 
   [SplineItemType.PrimeWalker]: {
-    flags: "Walker enemy behavior flags",
+    flags: "No authored behavior bits are read; the engine manages the runtime in-use flag",
     p0: "Unused",
     p1: {
       type: "Integer",
       description: "Stop point number for walker to patrol to",
+      min: 0,
+      max: 19,
       codeSample: {
         code: "newObj->StopPoint = itemPtr->parm[1];    // remember stop point #",
         fileName: "Enemy_Walker.c",
@@ -56,7 +58,7 @@ export const billyFrontierSplineItemTypeParams: Record<
   },
 
   [SplineItemType.PrimeTumbleweed]: {
-    flags: "Tumbleweed behavior flags",
+    flags: "No authored behavior bits are read; the engine manages the runtime in-use flag",
     p0: "Unused",
     p1: "Unused",
     p2: "Unused",
@@ -64,10 +66,12 @@ export const billyFrontierSplineItemTypeParams: Record<
   },
 
   [SplineItemType.PrimeTremorAlien]: {
-    flags: "Tremor Alien behavior flags",
+    flags: "No authored behavior bits are read; the engine manages the runtime in-use flag",
     p0: {
       type: "Integer",
       description: "Stop point number for enemy spawning/grouping",
+      min: 0,
+      max: 19,
       codeSample: {
         code: "short stopPoint = itemPtr->parm[0];\n// ...\ngNumEnemiesThisStopPoint[stopPoint]++;    // inc sp count",
         fileName: "Enemy_TremorAlien.c",
@@ -80,7 +84,7 @@ export const billyFrontierSplineItemTypeParams: Record<
   },
 
   [SplineItemType.PrimeStampedeKangaRex]: {
-    flags: "Stampede Kanga Rex behavior flags",
+    flags: "No authored behavior bits are read; the engine manages the runtime in-use flag",
     p0: "Unused",
     p1: "Unused",
     p2: "Unused",

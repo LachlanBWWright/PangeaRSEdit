@@ -1,4 +1,5 @@
 import { readFileSync } from "node:fs";
+import { Buffer } from "node:buffer";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { GAME_PORT_CONFIGS } from "@/editor/utils/gamePortConfig";
@@ -49,7 +50,8 @@ function expectFixtureFile(
   bytes: Uint8Array | null,
 ): void {
   if (!path || !bytes) return;
-  expect(files.get(path)).toEqual(bytes);
+  const written = files.get(path);
+  expect(written && Buffer.from(bytes.buffer, bytes.byteOffset, bytes.byteLength).equals(written), path).toBe(true);
 }
 
 const fixtureGameIds: Readonly<Record<number, string>> = {
@@ -149,7 +151,7 @@ describe("production scripting asset fixtures", () => {
         terrainTextureBytes,
       );
       for (const asset of customAssets) {
-        expect(vfs.files.get(asset.path)).toEqual(asset.data);
+        expectFixtureFile(vfs.files, asset.path, asset.data);
       }
       expect(vfs.files.get("Data/Scripts/dist/main.lua")).toEqual(
         new Uint8Array([0x72, 0x65, 0x74, 0x75, 0x72, 0x6e]),

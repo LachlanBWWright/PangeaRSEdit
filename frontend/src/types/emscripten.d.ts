@@ -6,6 +6,8 @@
  * skipping, terrain file overrides, etc.).
  */
 
+import type { PreviewRuntimeModule } from "../editor/utils/gamePreviewRuntimeTypes";
+
 declare global {
   interface Window {
     /** Emscripten Module object, configured before the game script loads. */
@@ -24,7 +26,7 @@ declare global {
         argTypes: string[],
         args: unknown[],
       ) => unknown;
-      FS?: { writeFile: (path: string, data: Uint8Array) => void };
+      FS?: PreviewRuntimeModule["FS"];
       [key: string]: unknown;
     };
     __ottoHostPreRun?: boolean;

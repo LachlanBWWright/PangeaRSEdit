@@ -5,6 +5,7 @@ import {
   MeshBasicMaterial,
   MeshPhysicalMaterial,
   MeshStandardMaterial,
+  type Object3D,
 } from "three";
 import { calculateRotation, calculateScale, isRotationParam } from "@/data/items/standardParamTypes";
 import type { ItemModelParams } from "./hooks/itemModelCacheKey";
@@ -55,6 +56,16 @@ export function presentItemModel(
   params: ItemModelParams,
 ): Group {
   const scene = cloneGroupForItemRendering(source);
+  applyItemModelTransform(scene, mapping, params);
+  applyItemModelLighting(scene, mapping.lightingMode);
+  return scene;
+}
+
+export function applyItemModelTransform(
+  scene: Object3D,
+  mapping: UniversalItemModelMapping,
+  params: ItemModelParams,
+): void {
   const baseScale = mapping.scale ?? 1;
   const parameterScale = mapping.scaleParam
     ? calculateScale(params[`p${mapping.scaleParam.paramIndex}`], {
@@ -76,8 +87,6 @@ export function presentItemModel(
   scene.rotation.y = (mapping.rotationY ?? 0) + parameterRotation;
   const position = mapping.positionOffset ?? [0, 0, 0];
   scene.position.set(position[0], position[1] + (mapping.yOffset ?? 0), position[2]);
-  applyItemModelLighting(scene, mapping.lightingMode);
-  return scene;
 }
 
 export function applyModelPartLocalTransform(

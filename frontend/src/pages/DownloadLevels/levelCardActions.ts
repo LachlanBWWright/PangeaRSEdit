@@ -1,7 +1,7 @@
 import { toast } from "sonner";
 import { GAME_KEY_TO_ENUM, type Level } from "@/data/levels";
 import { getFeatureFlags } from "@/config/featureFlags";
-import { validateLevelBytesForGame } from "@/data/level-io/levelValidationGate";
+import { parseRuntimeLevelForValidation, validateRuntimeLevelForStage } from "@/data/level-io/levelValidationGate";
 import type { Game } from "@/data/globals/globals";
 import {
   downloadLevelArchive,
@@ -9,14 +9,17 @@ import {
   triggerBrowserDownload,
 } from "@/pages/DownloadLevels/downloadLevelUtils";
 
-export interface PlayInBrowserHandlerArgs {
-  readonly level: Level;
-  readonly onPlayInBrowser: (
+export type PlayInBrowser = (
     game: Game,
     levelNumber: number,
     dataBytes: Uint8Array | null,
     rsrcBytes: Uint8Array | null,
+    canLaunchLevel?: (levelNumber: number) => boolean,
   ) => void;
+
+export interface PlayInBrowserHandlerArgs {
+  readonly level: Level;
+  readonly onPlayInBrowser: PlayInBrowser;
   readonly setIsFetchingPlay: (value: boolean) => void;
 }
 
@@ -71,18 +74,22 @@ export function createPlayInBrowserHandler({
     void fetchPlayBytes(level.terFile, level.rsrcFile)
       .match(
         async ([dataBytes, rsrcBytes]) => {
-          if (getFeatureFlags().levelValidation) {
-            const validationResult = await validateLevelBytesForGame(
-              gameEnum,
-              dataBytes,
-              rsrcBytes,
-            );
-            if (validationResult.isErr()) {
-              toast.error(`Level validation failed: ${validationResult.error}`);
-              return;
-            }
+          if (!getFeatureFlags().levelValidation) {
+            onPlayInBrowser(gameEnum, levelNumber, dataBytes, rsrcBytes);
+            return;
           }
-          onPlayInBrowser(gameEnum, levelNumber, dataBytes, rsrcBytes);
+          const parsed = await parseRuntimeLevelForValidation(gameEnum, dataBytes, rsrcBytes);
+          if (parsed.isErr()) {
+            toast.error(`Level validation failed: ${parsed.error}`);
+            return;
+          }
+          const data = parsed.value;
+          const canLaunchLevel = (selectedLevel: number) => {
+            const result = validateRuntimeLevelForStage(data, gameEnum, { levelNumber: selectedLevel, purpose: "preview" });
+            if (result.isErr()) toast.error(`Level validation failed: ${result.error}`);
+            return result.isOk();
+          };
+          if (canLaunchLevel(levelNumber)) onPlayInBrowser(gameEnum, levelNumber, dataBytes, rsrcBytes, canLaunchLevel);
         },
         (error) => {
           toast.error(`Failed to load level for playback: ${error}`);

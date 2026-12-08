@@ -1,26 +1,37 @@
-import type { SplineData, SplineItem } from "@/python/structSpecs/LevelTypes";
+import type { SplineData } from "@/python/structSpecs/LevelTypes";
 import { SPLINE_KEY_BASE } from "@/editor/subviews/splines/splineUtils";
+import type { GlobalsInterface } from "@/data/globals/globals";
+import { getSplineParameterDefinitions } from "@/data/items/itemParameterDefinitions";
+import { getItemParameterDefaults, setItemParameter, type ItemParameterKey } from "@/data/items/itemParameterValues";
+import { hasItemLevelBinding } from "@/data/items/itemLevelBindings";
+
+function getDefaultSplineItemType(globals: GlobalsInterface, levelNum: number | undefined) {
+  const types = Object.keys(globals.SPLINE_ITEM_TYPES ?? {}).map(Number);
+  return (levelNum === undefined ? undefined : types.find((type) =>
+    hasItemLevelBinding(globals.GAME_TYPE, "splineItem", type, levelNum),
+  )) ?? types[0];
+}
 
 export function initSplineItem(
   splineData: SplineData,
   selectedSpline: number | undefined,
+  globals: GlobalsInterface,
+  levelNum: number | undefined,
 ): number | null {
   if (selectedSpline === undefined) {
     return null;
   }
 
   const splineItems = splineData.SpIt[SPLINE_KEY_BASE + selectedSpline]?.obj;
-  if (!splineItems) {
+  const type = getDefaultSplineItemType(globals, levelNum);
+  if (!splineItems || type === undefined) {
     return null;
   }
 
   splineItems.push({
     placement: 0,
-    type: 0,
-    p0: 0,
-    p1: 0,
-    p2: 0,
-    p3: 0,
+    type,
+    ...getItemParameterDefaults(getSplineParameterDefinitions(globals.GAME_TYPE, type)),
     flags: 0,
   });
 
@@ -57,19 +68,22 @@ export function deleteSelectedSplineItem(
   }
 
   const splineItems = splineData.SpIt[SPLINE_KEY_BASE + selectedSpline]?.obj;
-  if (!splineItems) {
+  if (!splineItems?.[selectedSplineItem]) {
     return;
   }
 
   splineItems.splice(selectedSplineItem, 1);
+  const spline = splineData.Spln[1000]?.obj?.[selectedSpline];
+  if (spline) spline.numItems = splineItems.length;
 }
 
 export function updateSplineItemParam(
   splineData: SplineData,
   selectedSpline: number | undefined,
   selectedSplineItem: number | undefined,
-  key: "p0" | "p1" | "p2" | "p3",
+  key: ItemParameterKey,
   value: number,
+  globals: GlobalsInterface,
 ): void {
   if (selectedSpline === undefined || selectedSplineItem === undefined) {
     return;
@@ -81,7 +95,7 @@ export function updateSplineItemParam(
     return;
   }
 
-  item[key] = value;
+  setItemParameter(item, key, value, getSplineParameterDefinitions(globals.GAME_TYPE, item.type));
 }
 
 export function updateSplineItemPlacement(
@@ -90,7 +104,8 @@ export function updateSplineItemPlacement(
   selectedSplineItem: number | undefined,
   value: number,
 ): void {
-  if (selectedSpline === undefined || selectedSplineItem === undefined) {
+  if (selectedSpline === undefined || selectedSplineItem === undefined ||
+      !Number.isFinite(value) || value < 0 || value > 1) {
     return;
   }
 
@@ -108,29 +123,20 @@ export function updateSplineItemType(
   selectedSpline: number | undefined,
   selectedSplineItem: number | undefined,
   itemType: number,
+  globals: GlobalsInterface,
 ): void {
-  if (selectedSpline === undefined || selectedSplineItem === undefined) {
+  if (selectedSpline === undefined || selectedSplineItem === undefined ||
+      !Object.hasOwn(globals.SPLINE_ITEM_TYPES ?? {}, itemType)) {
     return;
   }
 
   const splineItems = splineData.SpIt[SPLINE_KEY_BASE + selectedSpline]?.obj;
   const item = splineItems?.[selectedSplineItem];
-  if (!item) {
+  if (!item || item.type === itemType) {
     return;
   }
 
+  Object.assign(item, getItemParameterDefaults(getSplineParameterDefinitions(globals.GAME_TYPE, itemType)));
   item.type = itemType;
-}
-
-export function updateSplineItemFlags(
-  item: SplineItem,
-  bitIndex: number,
-  checked: boolean,
-): SplineItem {
-  const mask = 1 << bitIndex;
-  const nextValue = checked ? item.flags | mask : item.flags & ~mask;
-  return {
-    ...item,
-    flags: nextValue,
-  };
+  item.flags = 0;
 }

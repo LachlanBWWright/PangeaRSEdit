@@ -17,6 +17,9 @@ import { getFeatureFlags } from "@/config/featureFlags";
 export const METADATA_RESOURCE_TYPE = "Meta";
 export const METADATA_RESOURCE_ID = 1000;
 const metadataContainerSchema = z.record(z.string(), z.unknown());
+const runtimeMetadataSchema = z.object({
+  Meta: z.object({ 1000: z.object({ obj: metadataResourceSchema }) }).optional(),
+});
 
 export type MetadataResourceMode = "embedded" | "companion";
 
@@ -105,15 +108,16 @@ export function updateMetadataResource(
 }
 
 export function getMetadataResource(
-  terrainData: TerrainData,
+  terrainData: unknown,
   game: Game,
+  metadataEnabled = getFeatureFlags().levelMetadata,
 ): LevelMetadataResource | undefined {
-  if (!getFeatureFlags().levelMetadata) return undefined;
-  const resource = terrainData.Meta?.[METADATA_RESOURCE_ID]?.obj;
-  const parsedResource = metadataResourceSchema.safeParse(resource);
-  if (!parsedResource.success) return undefined;
+  if (!metadataEnabled) return undefined;
+  const parsed = runtimeMetadataSchema.safeParse(terrainData);
+  if (!parsed.success) return undefined;
+  const resource = parsed.data.Meta?.[METADATA_RESOURCE_ID]?.obj;
   const expectedGame = getMetadataGameId(game);
-  return parsedResource.data.game === expectedGame ? parsedResource.data : undefined;
+  return resource?.game === expectedGame ? resource : undefined;
 }
 
 export function getMetadataPropertyValue(

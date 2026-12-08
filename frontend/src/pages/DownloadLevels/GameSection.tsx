@@ -1,16 +1,11 @@
 import type { Level } from "@/data/levels";
-import type { Game } from "@/data/globals/globals";
+import type { PlayInBrowser } from "./levelCardActions";
 import { LevelCard } from "@/pages/DownloadLevels/LevelCard";
 
 interface GameSectionProps {
   gameName: string;
   levels: Level[];
-  onPlayInBrowser: (
-    game: Game,
-    levelNumber: number,
-    dataBytes: Uint8Array | null,
-    rsrcBytes: Uint8Array | null,
-  ) => void;
+  onPlayInBrowser: PlayInBrowser;
 }
 
 export function GameSection({

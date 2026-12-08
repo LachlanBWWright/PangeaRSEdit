@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { getFeatureFlags, setFeatureFlags } from "@/config/featureFlags";
 import {
   BillyFrontierGlobals,
   Bugdom2Globals,
@@ -30,6 +31,23 @@ function image(byte = 0): {
 }
 
 describe("level output cache identities", () => {
+  it("separates metadata edits and metadata-on/off output", () => {
+    const original = getFeatureFlags();
+    const setMetadata = (levelMetadata: boolean) => setFeatureFlags({ ...original, levelMetadata });
+    const withZiplineSetting = (value: string) => ({
+      ...levelData(), Meta: { 1000: { obj: { properties: { "level.zipLines": value } } } },
+    });
+    const offFlag = setMetadata(false);
+    const off = getLevelOutputCacheKeys(withZiplineSetting("false"), OttoGlobals, [image()]);
+    const onFlag = setMetadata(true);
+    const on = getLevelOutputCacheKeys(withZiplineSetting("false"), OttoGlobals, [image()]);
+    const changed = getLevelOutputCacheKeys(withZiplineSetting("true"), OttoGlobals, [image()]);
+    const restored = setFeatureFlags(original);
+    expect(offFlag.isOk() && onFlag.isOk() && restored.isOk()).toBe(true);
+    expect(off.level).not.toBe(on.level);
+    expect(changed.level).not.toBe(on.level);
+    expect(changed.texture).toBe(on.texture);
+  });
   it.each([
     ["Otto Matic", OttoGlobals],
     ["Bugdom", BugdomGlobals],

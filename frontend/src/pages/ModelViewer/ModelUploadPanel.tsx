@@ -1,4 +1,5 @@
 import React, { useId, useState } from "react";
+import { useFeatureFlags } from "@/config/useFeatureFlags";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -77,8 +78,9 @@ export function ModelUploadPanel({
   onCancelSelection,
 }: Props) {
   const [exportOpen, setExportOpen] = useState(false);
+  const { importAnyType } = useFeatureFlags();
   const exportNameId = useId();
-  const fileAccept = ".bg3d,.3dmf,.glb,.gltf";
+  const fileAccept = importAnyType ? undefined : ".bg3d,.3dmf,.glb,.gltf";
   const awaitingSkeleton =
     uploadStep === "select-skeleton" && pendingBg3dFile !== null;
   const { title: dropzoneTitle, body: dropzoneBody } =
@@ -118,6 +120,11 @@ export function ModelUploadPanel({
                   <Upload className="mx-auto mb-3 size-8 text-gray-400" aria-hidden="true" />
                   <span className="mb-1 block font-medium text-gray-100">{dropzoneTitle}</span>
                   <span className="block text-sm text-gray-300">{dropzoneBody}</span>
+                  {importAnyType && !awaitingSkeleton && (
+                    <span className="mt-2 block text-sm text-gray-300">
+                      Experimental BG3X models can use any filename.
+                    </span>
+                  )}
                 </button>
                 <input
                   ref={fileInputRef}
@@ -135,6 +142,7 @@ export function ModelUploadPanel({
                     processUploadSelection({
                       file,
                       awaitingSkeleton,
+                      allowBG3X: importAnyType,
                       handleSkeletonFileSelect,
                       handleBg3dFileSelect,
                     });

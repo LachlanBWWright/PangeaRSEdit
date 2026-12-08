@@ -27,7 +27,7 @@ export const splineItemTypeNames: Record<SplineItemType, string> = {
 // Parameter descriptions for each spline item type
 export const croMagSplineItemTypeParams: Record<SplineItemType, ItemParamsSource> = {
   [SplineItemType.Yeti]: {
-    flags: "Spline item flags",
+    flags: "Native runtime in-use state (bit 0)",
     p0: "Unused",
     p1: "Unused",
     p2: "Unused",
@@ -35,7 +35,7 @@ export const croMagSplineItemTypeParams: Record<SplineItemType, ItemParamsSource
   },
 
   [SplineItemType.Camel]: {
-    flags: "Spline item flags",
+    flags: "Native runtime in-use state (bit 0)",
     p0: "Unused",
     p1: "Unused",
     p2: "Unused",
@@ -43,7 +43,7 @@ export const croMagSplineItemTypeParams: Record<SplineItemType, ItemParamsSource
   },
 
   [SplineItemType.Beetle]: {
-    flags: "Spline item flags",
+    flags: "Native runtime in-use state (bit 0)",
     p0: "Unused",
     p1: "Unused",
     p2: "Unused",
@@ -51,7 +51,7 @@ export const croMagSplineItemTypeParams: Record<SplineItemType, ItemParamsSource
   },
 
   [SplineItemType.Shark]: {
-    flags: "Spline item flags",
+    flags: "Native runtime in-use state (bit 0)",
     p0: "Unused",
     p1: "Unused",
     p2: "Unused",
@@ -59,7 +59,7 @@ export const croMagSplineItemTypeParams: Record<SplineItemType, ItemParamsSource
   },
 
   [SplineItemType.Troll]: {
-    flags: "Spline item flags",
+    flags: "Native runtime in-use state (bit 0)",
     p0: "Unused",
     p1: "Unused",
     p2: "Unused",
@@ -67,7 +67,7 @@ export const croMagSplineItemTypeParams: Record<SplineItemType, ItemParamsSource
   },
 
   [SplineItemType.Pteradactyl]: {
-    flags: "Spline item flags",
+    flags: "Native runtime in-use state (bit 0)",
     p0: "Unused",
     p1: "Unused",
     p2: "Unused",
@@ -75,7 +75,7 @@ export const croMagSplineItemTypeParams: Record<SplineItemType, ItemParamsSource
   },
 
   [SplineItemType.Mummy]: {
-    flags: "Spline item flags",
+    flags: "Native runtime in-use state (bit 0)",
     p0: "Unused",
     p1: "Unused",
     p2: "Unused",
@@ -83,7 +83,7 @@ export const croMagSplineItemTypeParams: Record<SplineItemType, ItemParamsSource
   },
 
   [SplineItemType.PolarBear]: {
-    flags: "Spline item flags",
+    flags: "Native runtime in-use state (bit 0)",
     p0: "Unused",
     p1: "Unused",
     p2: "Unused",
@@ -91,7 +91,7 @@ export const croMagSplineItemTypeParams: Record<SplineItemType, ItemParamsSource
   },
 
   [SplineItemType.Viking]: {
-    flags: "Spline item flags",
+    flags: "Native runtime in-use state (bit 0)",
     p0: "Unused",
     p1: "Unused",
     p2: "Unused",

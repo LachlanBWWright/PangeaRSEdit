@@ -213,6 +213,7 @@ export function serializeDownloadWithWorker(
   options: {
     readonly globals: GlobalsInterface;
     readonly fileName: string;
+    readonly validationFileName?: string;
     readonly mapImagesFileName?: string;
     readonly levelData: unknown;
     readonly mapImages: readonly LevelIoImagePayload[];
@@ -226,6 +227,7 @@ export function serializeDownloadWithWorker(
     options.levelData,
     options.globals.GAME_TYPE,
     getFeatureFlags().levelValidation,
+    options.validationFileName ?? options.fileName,
   );
   if (validationResult.isErr()) {
     return errAsync(

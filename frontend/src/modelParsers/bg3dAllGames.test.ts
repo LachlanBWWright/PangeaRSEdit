@@ -11,50 +11,44 @@
 import { describe, it, expect } from "vitest";
 import { parseBG3D, bg3dParsedToBG3D, BG3DParseResult } from "./parseBG3D";
 import { bg3dParsedToGLTF, gltfToBG3D } from "./parsedBg3dGitfConverter";
-import { existsSync, readFileSync } from "fs";
+import { readFileSync } from "fs";
 import { join } from "path";
 
-// Game paths relative to workspace root
-const GAMES_ROOT = join(__dirname, "../../../../games");
+const GAMES_ROOT = join(__dirname, "../../public/games");
 
 // Test fixtures - one model from each game type
 const TEST_FIXTURES = {
   ottomatic: {
     name: "Otto Matic",
-    bg3dPath: join(GAMES_ROOT, "ottomatic/Data/Skeletons/Otto.bg3d"),
+    bg3dPath: join(GAMES_ROOT, "ottomatic/skeletons/Otto.bg3d"),
     supportsBoundingBox: false,
     supportsJpegTextures: false,
   },
   cromagrally: {
     name: "Cro Mag Rally",
-    bg3dPath: join(GAMES_ROOT, "cromagrally/Data/Skeletons/Brog.bg3d"),
+    bg3dPath: join(GAMES_ROOT, "cromagrally/skeletons/Brog.bg3d"),
     supportsBoundingBox: false,
     supportsJpegTextures: false,
   },
   bugdom2: {
     name: "Bugdom 2",
-    bg3dPath: join(GAMES_ROOT, "bugdom2/Data/Skeletons/Ant.bg3d"),
+    bg3dPath: join(GAMES_ROOT, "bugdom2/skeletons/Ant.bg3d"),
     supportsBoundingBox: true,
     supportsJpegTextures: false,
   },
   nanosaur2: {
     name: "Nanosaur 2",
-    bg3dPath: join(GAMES_ROOT, "nanosaur2/Data/Skeletons/nano.bg3d"),
+    bg3dPath: join(GAMES_ROOT, "nanosaur2/skeletons/nano.bg3d"),
     supportsBoundingBox: true,
     supportsJpegTextures: true, // May have JPEG textures
   },
   billyfrontier: {
     name: "Billy Frontier",
-    bg3dPath: join(GAMES_ROOT, "billyfrontier/Data/Skeletons/Billy.bg3d"),
+    bg3dPath: join(GAMES_ROOT, "billyfrontier/skeletons/Billy.bg3d"),
     supportsBoundingBox: true,
     supportsJpegTextures: false,
   },
 };
-
-// Helper to check if file exists
-function fileExists(filePath: string): boolean {
-  return existsSync(filePath);
-}
 
 // Helper to read file as ArrayBuffer
 function readFileAsArrayBuffer(filePath: string): ArrayBuffer {
@@ -74,13 +68,6 @@ describe("BG3D Multi-Game Parsing Tests", () => {
   Object.values(TEST_FIXTURES).forEach((gameConfig) => {
     describe(`${gameConfig.name}`, () => {
       it(`should parse ${gameConfig.name} BG3D file without errors`, () => {
-        if (!fileExists(gameConfig.bg3dPath)) {
-          console.warn(
-            `Skipping ${gameConfig.name}: File not found at ${gameConfig.bg3dPath}`,
-          );
-          return;
-        }
-
         const buffer = readFileAsArrayBuffer(gameConfig.bg3dPath);
 
         // Parse BG3D - this should not throw
@@ -104,13 +91,6 @@ describe("BG3D Multi-Game Parsing Tests", () => {
       });
 
       it(`should convert ${gameConfig.name} BG3D to glTF`, () => {
-        if (!fileExists(gameConfig.bg3dPath)) {
-          console.warn(
-            `Skipping ${gameConfig.name}: File not found at ${gameConfig.bg3dPath}`,
-          );
-          return;
-        }
-
         const buffer = readFileAsArrayBuffer(gameConfig.bg3dPath);
         const parsedRes = parseBG3D(buffer);
         if (!parsedRes.isOk()) expect.fail(String(parsedRes.error));
@@ -130,13 +110,6 @@ describe("BG3D Multi-Game Parsing Tests", () => {
       });
 
       it(`should roundtrip ${gameConfig.name} BG3D through glTF`, async () => {
-        if (!fileExists(gameConfig.bg3dPath)) {
-          console.warn(
-            `Skipping ${gameConfig.name}: File not found at ${gameConfig.bg3dPath}`,
-          );
-          return;
-        }
-
         const originalBuffer = readFileAsArrayBuffer(gameConfig.bg3dPath);
         const originalArray = new Uint8Array(originalBuffer);
 
@@ -208,11 +181,6 @@ describe("BG3D Format Difference Tests", () => {
 
   it("should parse Bugdom 2 model with bounding boxes", () => {
     const bg3dPath = TEST_FIXTURES.bugdom2.bg3dPath;
-    if (!fileExists(bg3dPath)) {
-      console.warn("Skipping: Bugdom 2 test file not found");
-      return;
-    }
-
     const buffer = readFileAsArrayBuffer(bg3dPath);
     const parsedRes = parseBG3D(buffer);
     if (!parsedRes.isOk()) expect.fail(String(parsedRes.error));
@@ -241,18 +209,11 @@ describe("BG3D Format Difference Tests", () => {
     }
     checkGeometries(parsed.groups);
 
-    console.log(`Bugdom 2: Found bounding box = ${foundBoundingBox}`);
-    // Note: The current parser skips bounding box data, so this might be false
-    // After fixes, this should be true for games that support bounding boxes
+    expect(foundBoundingBox).toBe(true);
   });
 
   it("should handle Nanosaur 2 potential JPEG textures", () => {
     const bg3dPath = TEST_FIXTURES.nanosaur2.bg3dPath;
-    if (!fileExists(bg3dPath)) {
-      console.warn("Skipping: Nanosaur 2 test file not found");
-      return;
-    }
-
     const buffer = readFileAsArrayBuffer(bg3dPath);
 
     // This test checks if parsing completes without throwing on JPEG texture tag
@@ -280,26 +241,15 @@ describe("BG3D Format Difference Tests", () => {
 describe("BG3D Model File Tests", () => {
   // Test regular model files (non-skeleton) from each game
   const MODEL_FIXTURES = {
-    ottomatic: join(GAMES_ROOT, "ottomatic/Data/Models/level1_farm.bg3d"),
-    cromagrally: join(
-      GAMES_ROOT,
-      "cromagrally/Data/Models/Level_Aztec.bg3d",
-    ),
-    bugdom2: join(GAMES_ROOT, "bugdom2/Data/Models/Level1_Garden.bg3d"),
-    nanosaur2: join(GAMES_ROOT, "nanosaur2/Data/Models/global.bg3d"),
-    billyfrontier: join(
-      GAMES_ROOT,
-      "billyfrontier/Data/Models/global.bg3d",
-    ),
+    ottomatic: join(GAMES_ROOT, "ottomatic/models/level1_farm.bg3d"),
+    cromagrally: join(GAMES_ROOT, "cromagrally/models/aztec.bg3d"),
+    bugdom2: join(GAMES_ROOT, "bugdom2/models/Level1_Garden.bg3d"),
+    nanosaur2: join(GAMES_ROOT, "nanosaur2/models/global.bg3d"),
+    billyfrontier: join(GAMES_ROOT, "billyfrontier/models/global.bg3d"),
   };
 
   Object.entries(MODEL_FIXTURES).forEach(([gameKey, modelPath]) => {
     it(`should parse ${gameKey} model file`, () => {
-      if (!fileExists(modelPath)) {
-        console.warn(`Skipping: ${modelPath} not found`);
-        return;
-      }
-
       const buffer = readFileAsArrayBuffer(modelPath);
 
       const parsedRes = parseBG3D(buffer);

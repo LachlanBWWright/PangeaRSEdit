@@ -1,4 +1,11 @@
-import { ItemParams, ItemParamsSource, defineItemParams } from "./itemParams";
+import {
+  ItemParams,
+  ItemParamsSource,
+  ParamDescriptionSource,
+  defineItemParams,
+} from "./itemParams";
+import { BugdomLevelType } from "@/editor/utils/levelType";
+import type { ItemParameterKey, ItemParameterValues } from "./itemParameterValues";
 
 export enum ItemType {
   StartCoords, // My Start Coords
@@ -143,29 +150,44 @@ const bugdomItemTypeParamsSource: Record<ItemType, BugdomItemParamsSource> = {
     p0: {
       type: "Integer",
       description: "Starting aim/rotation (0-7, where each unit = 45°)",
+      min: 0,
+      max: 7,
       codeSample: {
         code: "gMyStartAim = itemPtr[i].parm[0];\t\t\t\t\t\t\t\t// get aim 0..7",
         fileName: "src/Terrain/Terrain2.c",
         lineNumber: 213,
       },
     },
-    p1: "Unknown",
-    p2: "Unknown",
-    p3: "Unknown",
+    p1: "Unused",
+    p2: "Unused",
+    p3: "Unused",
   },
   [ItemType.LadyBugBonus]: {
     flags: "Unknown",
-    p0: "Unknown",
-    p1: "Unknown",
-    p2: "Unknown",
-    p3: "Unknown",
+    p0: "Unused",
+    p1: "Unused",
+    p2: "Unused",
+    p3: "Unused",
   },
   [ItemType.Nut]: {
     flags: "Unknown",
     p0: {
-      type: "Integer",
+      type: "TypeSelector",
       description:
         "Nut contents - what's inside when broken (0=BallTime, 1=Key, 2=Money, 3=Health, 4=FreeLife, 5=Buddy, 6=GreenClover, 7=GoldClover, 8=BlueClover, 9=Shield, 10=Tick)",
+      options: {
+        0: "Ball time",
+        1: "Key",
+        2: "Money",
+        3: "Health",
+        4: "Free life",
+        5: "Buddy",
+        6: "Green clover",
+        7: "Gold clover",
+        8: "Blue clover",
+        9: "Shield",
+        10: "Tick",
+      },
       codeSample: {
         code: "contents = itemPtr->parm[0]; // get contents type from enum",
         fileName: "src/Items/Triggers.c",
@@ -186,6 +208,8 @@ const bugdomItemTypeParamsSource: Record<ItemType, BugdomItemParamsSource> = {
       type: "Integer",
       description:
         "Detonator ID - for hive levels, specifies which detonator can blow up this nut",
+      min: 0,
+      max: 254,
       codeSample: {
         code: "id = itemPtr->parm[2];\t\t\t\t\t// get detonator id",
         fileName: "src/Items/Triggers.c",
@@ -220,41 +244,43 @@ const bugdomItemTypeParamsSource: Record<ItemType, BugdomItemParamsSource> = {
   },
   [ItemType.Enemy_BoxerFly]: {
     flags: "Unknown",
-    p0: "Unknown",
-    p1: "Unknown",
-    p2: "Unknown",
-    p3: "Unknown",
+    p0: "Unused",
+    p1: "Unused",
+    p2: "Unused",
+    p3: "Unused",
   },
   [ItemType.Rock]: {
     flags: "Unknown",
     p0: {
       type: "Integer",
       description:
-        "Rock type/variant (varies by level: flat rock, rock1, etc.)",
+        "Rock variant (0 or 1); meaning depends on level (for example flat/normal or big/little)",
       codeSample: {
         code: "gNewObjectDefinition.type = NIGHT_MObjType_FlatRock + itemPtr->parm[0];\n// or LAWN2_MObjType_Rock1 + itemPtr->parm[0];\n// or FOREST_MObjType_FlatRock + itemPtr->parm[0];",
         fileName: "src/Items/Items2.c",
         lineNumber: 690,
       },
     },
-    p1: "Unknown",
-    p2: "Unknown",
-    p3: "Unknown",
+    p1: "Unused",
+    p2: "Unused",
+    p3: "Unused",
   },
   [ItemType.Clover]: {
     flags: "Unknown",
     p0: {
       type: "Integer",
       description: "Clover type (0-1, different variants)",
+      min: 0,
+      max: 1,
       codeSample: {
         code: "n = itemPtr->parm[0];",
         fileName: "src/Items/Items.c",
         lineNumber: 161,
       },
     },
-    p1: "Unknown",
-    p2: "Unknown",
-    p3: "Unknown",
+    p1: "Unused",
+    p2: "Unused",
+    p3: "Unused",
   },
   [ItemType.Grass]: {
     flags: "Unknown",
@@ -262,15 +288,17 @@ const bugdomItemTypeParamsSource: Record<ItemType, BugdomItemParamsSource> = {
       type: "Integer",
       description:
         "Grass variant (0-1); the active model file changes by level, but parm[0] selects the mesh within that level's grass set",
+      min: 0,
+      max: 1,
       codeSample: {
         code: "n = itemPtr->parm[0];",
         fileName: "src/Items/Items.c",
         lineNumber: 203,
       },
     },
-    p1: "Unknown",
-    p2: "Unknown",
-    p3: "Unknown",
+    p1: "Unused",
+    p2: "Unused",
+    p3: "Unused",
   },
   [ItemType.Weed]: {
     flags: "Unknown",
@@ -283,30 +311,30 @@ const bugdomItemTypeParamsSource: Record<ItemType, BugdomItemParamsSource> = {
         lineNumber: 262,
       },
     },
-    p1: "Unknown",
-    p2: "Unknown",
-    p3: "Unknown",
+    p1: "Unused",
+    p2: "Unused",
+    p3: "Unused",
   },
   [ItemType.SlugEnemy]: {
     flags: "Unknown",
-    p0: "Unknown",
-    p1: "Unknown",
-    p2: "Unknown",
-    p3: "Unknown",
+    p0: "Unused",
+    p1: "Unused",
+    p2: "Unused",
+    p3: "Unused",
   },
   [ItemType.Enemy_Ant]: {
     flags: "Unknown",
     p0: {
       type: "Integer",
-      description: "Ant type (0=normal, 1=rock thrower)",
+      description: "Ant type: 1=rock thrower; all other values use the normal spear ant",
       codeSample: {
         code: "rockThrower = itemPtr->parm[0] == 1;					// see if rock thrower",
         fileName: "src/Enemies/Enemy_Ant.c",
         lineNumber: 149,
       },
     },
-    p1: "Unknown",
-    p2: "Unknown",
+    p1: "Unused",
+    p2: "Unused",
     p3: {
       type: "Bit Flags",
       flags: [
@@ -324,31 +352,31 @@ const bugdomItemTypeParamsSource: Record<ItemType, BugdomItemParamsSource> = {
   },
   [ItemType.SunFlower]: {
     flags: "Unknown",
-    p0: "Unknown",
-    p1: "Unknown",
-    p2: "Unknown",
-    p3: "Unknown",
+    p0: "Unused",
+    p1: "Unused",
+    p2: "Unused",
+    p3: "Unused",
   },
   [ItemType.Cosmo]: {
     flags: "Unknown",
-    p0: "Unknown",
-    p1: "Unknown",
-    p2: "Unknown",
-    p3: "Unknown",
+    p0: "Unused",
+    p1: "Unused",
+    p2: "Unused",
+    p3: "Unused",
   },
   [ItemType.Poppy]: {
     flags: "Unknown",
-    p0: "Unknown",
-    p1: "Unknown",
-    p2: "Unknown",
-    p3: "Unknown",
+    p0: "Unused",
+    p1: "Unused",
+    p2: "Unused",
+    p3: "Unused",
   },
   [ItemType.WallEnd]: {
     flags: "Unknown",
-    p0: "Unknown",
-    p1: "Unknown",
-    p2: "Unknown",
-    p3: "Unknown",
+    p0: "Unused",
+    p1: "Unused",
+    p2: "Unused",
+    p3: "Unused",
   },
   [ItemType.WaterPatch]: {
     flags: "Unknown",
@@ -437,8 +465,10 @@ const bugdomItemTypeParamsSource: Record<ItemType, BugdomItemParamsSource> = {
   [ItemType.WaterBug]: {
     flags: "ITEM_FLAGS_USER1: Water Bug has been paid for",
     p0: {
-      type: "Integer",
+      type: "Rotation",
       description: "Initial aim (0-15, counter-clockwise).",
+      divisions: 16,
+      multiplier: "PI2/16",
       codeSample: {
         code: "gNewObjectDefinition.rot = (float)itemPtr->parm[0] * (PI2/16.0);",
         fileName: "src/Ride/WaterBug.c",
@@ -451,16 +481,18 @@ const bugdomItemTypeParamsSource: Record<ItemType, BugdomItemParamsSource> = {
   },
   [ItemType.Tree]: {
     flags: "Unknown",
-    p0: "Unknown",
-    p1: "Unknown",
-    p2: "Unknown",
-    p3: "Unknown",
+    p0: "Unused",
+    p1: "Unused",
+    p2: "Unused",
+    p3: "Unused",
   },
   [ItemType.DragonFly]: {
     flags: "Unknown",
     p0: {
-      type: "Integer",
+      type: "Rotation",
       description: "Initial aim (0-15).",
+      divisions: 16,
+      multiplier: "PI2/16",
       codeSample: {
         code: "gNewObjectDefinition.rot = itemPtr->parm[0] * (PI2/16);",
         fileName: "src/Ride/DragonFly.c",
@@ -473,68 +505,72 @@ const bugdomItemTypeParamsSource: Record<ItemType, BugdomItemParamsSource> = {
   },
   [ItemType.CatTail]: {
     flags: "Unknown",
-    p0: "Unknown",
-    p1: "Unknown",
-    p2: "Unknown",
-    p3: "Unknown",
+    p0: "Unused",
+    p1: "Unused",
+    p2: "Unused",
+    p3: "Unused",
   },
   [ItemType.DuckWeed]: {
     flags: "Unknown",
-    p0: "Unknown",
-    p1: "Unknown",
-    p2: "Unknown",
-    p3: "Unknown",
+    p0: "Unused",
+    p1: "Unused",
+    p2: "Unused",
+    p3: "Unused",
   },
   [ItemType.LilyFlower]: {
     flags: "Unknown",
-    p0: "Unknown",
-    p1: "Unknown",
-    p2: "Unknown",
-    p3: "Unknown",
+    p0: "Unused",
+    p1: "Unused",
+    p2: "Unused",
+    p3: "Unused",
   },
   [ItemType.LilyPad]: {
     flags: "Unknown",
-    p0: "Unknown",
-    p1: "Unknown",
-    p2: "Unknown",
-    p3: "Unknown",
+    p0: "Unused",
+    p1: "Unused",
+    p2: "Unused",
+    p3: "Unused",
   },
   [ItemType.PondGrass]: {
     flags: "Unknown",
     p0: {
       type: "Integer",
       description: "Pond grass variant (0-2)",
+      min: 0,
+      max: 2,
       codeSample: {
         code: "if (itemPtr->parm[0] > 2)",
         fileName: "src/Items/Items.c",
         lineNumber: 956,
       },
     },
-    p1: "Unknown",
-    p2: "Unknown",
-    p3: "Unknown",
+    p1: "Unused",
+    p2: "Unused",
+    p3: "Unused",
   },
   [ItemType.Reed]: {
     flags: "Unknown",
     p0: {
       type: "Integer",
       description: "Reed variant (0-1)",
+      min: 0,
+      max: 1,
       codeSample: {
         code: "if (itemPtr->parm[0] > 1)",
         fileName: "src/Items/Items.c",
         lineNumber: 994,
       },
     },
-    p1: "Unknown",
-    p2: "Unknown",
-    p3: "Unknown",
+    p1: "Unused",
+    p2: "Unused",
+    p3: "Unused",
   },
   [ItemType.Enemy_PondFish]: {
     flags: "Unknown",
-    p0: "Unknown",
-    p1: "Unknown",
-    p2: "Unknown",
-    p3: "Unknown",
+    p0: "Unused",
+    p1: "Unused",
+    p2: "Unused",
+    p3: "Unused",
   },
   [ItemType.HoneycombPlatform]: {
     flags: "Unknown",
@@ -561,7 +597,7 @@ const bugdomItemTypeParamsSource: Record<ItemType, BugdomItemParamsSource> = {
         lineNumber: 451,
       },
     },
-    p2: "Unknown",
+    p2: "Unused",
     p3: {
       type: "Bit Flags",
       flags: [
@@ -637,22 +673,24 @@ const bugdomItemTypeParamsSource: Record<ItemType, BugdomItemParamsSource> = {
     p0: {
       type: "Integer",
       description:
-        "Firecracker type (for hive: ID#, for night: cherry bomb type)",
+        "On Hive, detonator ID; on Night, 0=cherry bomb or 1=firecracker.",
       codeSample: {
         code: "id = itemPtr->parm[0];							// get ID #",
         fileName: "src/Items/Items2.c",
         lineNumber: 80,
       },
     },
-    p1: "Unknown",
-    p2: "Unknown",
-    p3: "Unknown",
+    p1: "Unused",
+    p2: "Unused",
+    p3: "Unused",
   },
   [ItemType.Detonator]: {
     flags: "ITEM_FLAGS_USER1: Plunger has been detonated",
     p0: {
       type: "Integer",
       description: "Detonator ID used by linked nuts and hive doors.",
+      min: 0,
+      max: 254,
       codeSample: {
         code: "boxObj->DetonatorID = itemPtr->parm[0];",
         fileName: "src/Items/Triggers.c",
@@ -660,9 +698,16 @@ const bugdomItemTypeParamsSource: Record<ItemType, BugdomItemParamsSource> = {
       },
     },
     p1: {
-      type: "Integer",
+      type: "TypeSelector",
       description:
         "Detonator color (0=green, 1=orange, 2=purple, 3=red, 4=teal).",
+      options: {
+        0: "Green",
+        1: "Orange",
+        2: "Purple",
+        3: "Red",
+        4: "Teal",
+      },
       codeSample: {
         code: "gNewObjectDefinition.type = HIVE_MObjType_DetonatorGreen + itemPtr->parm[1];",
         fileName: "src/Items/Triggers.c",
@@ -677,6 +722,8 @@ const bugdomItemTypeParamsSource: Record<ItemType, BugdomItemParamsSource> = {
     p0: {
       type: "Integer",
       description: "Detonator ID that opens this hive door.",
+      min: 0,
+      max: 254,
       codeSample: {
         code: "id = itemPtr->parm[0];",
         fileName: "src/Items/Items2.c",
@@ -684,8 +731,10 @@ const bugdomItemTypeParamsSource: Record<ItemType, BugdomItemParamsSource> = {
       },
     },
     p1: {
-      type: "Integer",
+      type: "Rotation",
       description: "Door orientation (0-3, where each unit = 90°).",
+      divisions: 4,
+      multiplier: "PI2/4",
       codeSample: {
         code: "rot = itemPtr->parm[1];",
         fileName: "src/Items/Items2.c",
@@ -693,8 +742,15 @@ const bugdomItemTypeParamsSource: Record<ItemType, BugdomItemParamsSource> = {
       },
     },
     p2: {
-      type: "Integer",
+      type: "TypeSelector",
       description: "Door color (0=green, 1=orange, 2=purple, 3=red, 4=teal).",
+      options: {
+        0: "Green",
+        1: "Orange",
+        2: "Purple",
+        3: "Red",
+        4: "Teal",
+      },
       codeSample: {
         code: "color = itemPtr->parm[2];",
         fileName: "src/Items/Items2.c",
@@ -705,10 +761,10 @@ const bugdomItemTypeParamsSource: Record<ItemType, BugdomItemParamsSource> = {
   },
   [ItemType.Enemy_Mosquito]: {
     flags: "Unknown",
-    p0: "Unknown",
-    p1: "Unknown",
-    p2: "Unknown",
-    p3: "Unknown",
+    p0: "Unused",
+    p1: "Unused",
+    p2: "Unused",
+    p3: "Unused",
   },
   [ItemType.Checkpoint]: {
     flags: "Unknown",
@@ -722,17 +778,19 @@ const bugdomItemTypeParamsSource: Record<ItemType, BugdomItemParamsSource> = {
       },
     },
     p1: {
-      type: "Integer",
+      type: "Rotation",
       description:
         "Player rotation when respawning (0-3, where each unit = 90°)",
+      divisions: 4,
+      multiplier: "PI2/4",
       codeSample: {
         code: "droplet->PlayerRot = (float)itemPtr->parm[1] * (PI2/4);",
         fileName: "src/Items/Triggers2.c",
         lineNumber: 129,
       },
     },
-    p2: "Unknown",
-    p3: "Unknown",
+    p2: "Unused",
+    p3: "Unused",
   },
   [ItemType.LawnDoor]: {
     flags: "ITEM_FLAGS_USER1: Door is open",
@@ -746,8 +804,10 @@ const bugdomItemTypeParamsSource: Record<ItemType, BugdomItemParamsSource> = {
       },
     },
     p1: {
-      type: "Integer",
+      type: "Rotation",
       description: "Door orientation (0-3, where each unit = 90°).",
+      divisions: 4,
+      multiplier: "PI2/4",
       codeSample: {
         code: "aim = itemPtr->parm[1];",
         fileName: "src/Items/Triggers.c",
@@ -770,30 +830,30 @@ const bugdomItemTypeParamsSource: Record<ItemType, BugdomItemParamsSource> = {
         lineNumber: 469,
       },
     },
-    p1: "Unknown",
-    p2: "Unknown",
-    p3: "Unknown",
+    p1: "Unused",
+    p2: "Unused",
+    p3: "Unused",
   },
   [ItemType.Foot]: {
     flags: "Unknown",
-    p0: "Unknown",
-    p1: "Unknown",
-    p2: "Unknown",
-    p3: "Unknown",
+    p0: "Unused",
+    p1: "Unused",
+    p2: "Unused",
+    p3: "Unused",
   },
   [ItemType.Enemy_Spider]: {
     flags: "Unknown",
-    p0: "Unknown",
-    p1: "Unknown",
-    p2: "Unknown",
-    p3: "Unknown",
+    p0: "Unused",
+    p1: "Unused",
+    p2: "Unused",
+    p3: "Unused",
   },
   [ItemType.Enemy_Caterpiller]: {
     flags: "Unknown",
-    p0: "Unknown",
-    p1: "Unknown",
-    p2: "Unknown",
-    p3: "Unknown",
+    p0: "Unused",
+    p1: "Unused",
+    p2: "Unused",
+    p3: "Unused",
   },
   [ItemType.FireFly]: {
     flags: "Unknown",
@@ -806,30 +866,34 @@ const bugdomItemTypeParamsSource: Record<ItemType, BugdomItemParamsSource> = {
         lineNumber: 129,
       },
     },
-    p1: "Unknown",
-    p2: "Unknown",
-    p3: "Unknown",
+    p1: "Unused",
+    p2: "Unused",
+    p3: "Unused",
   },
   [ItemType.ExitLog]: {
     flags: "Unknown",
     p0: {
-      type: "Integer",
+      type: "Rotation",
       description: "Rotation (0-3, where each unit = 90°)",
+      divisions: 4,
+      multiplier: "PI2/4",
       codeSample: {
         code: "Byte		rot = itemPtr->parm[0];",
         fileName: "src/Items/Triggers2.c",
         lineNumber: 245,
       },
     },
-    p1: "Unknown",
-    p2: "Unknown",
-    p3: "Unknown",
+    p1: "Unused",
+    p2: "Unused",
+    p3: "Unused",
   },
   [ItemType.RootSwing]: {
     flags: "Unknown",
     p0: {
       type: "Integer",
-      description: "Root orientation (0-7, where each unit = 45°).",
+      description: "Root orientation in 45° steps; 8 is a valid full-turn alias for 0.",
+      min: 0,
+      max: 8,
       codeSample: {
         code: "gNewObjectDefinition.rot = (float)itemPtr->parm[0] * (PI2/8.0);",
         fileName: "src/Items/Items2.c",
@@ -839,6 +903,8 @@ const bugdomItemTypeParamsSource: Record<ItemType, BugdomItemParamsSource> = {
     p1: {
       type: "Integer",
       description: "Animation sync index.",
+      min: 0,
+      max: 3,
       codeSample: {
         code: "newObj->RootSync = itemPtr->parm[1];",
         fileName: "src/Items/Items2.c",
@@ -879,7 +945,7 @@ const bugdomItemTypeParamsSource: Record<ItemType, BugdomItemParamsSource> = {
         lineNumber: 534,
       },
     },
-    p2: "Unknown",
+    p2: "Unused",
     p3: {
       type: "Bit Flags",
       flags: [
@@ -906,15 +972,17 @@ const bugdomItemTypeParamsSource: Record<ItemType, BugdomItemParamsSource> = {
         lineNumber: 560,
       },
     },
-    p1: "Unknown",
-    p2: "Unknown",
-    p3: "Unknown",
+    p1: "Unused",
+    p2: "Unused",
+    p3: "Unused",
   },
   [ItemType.FireWall]: {
     flags: "Unknown",
     p0: {
       type: "Integer",
       description: "Linked valve ID.",
+      min: 0,
+      max: 254,
       codeSample: {
         code: "newObj->ValveID = itemPtr->parm[0];",
         fileName: "src/Items/Traps.c",
@@ -922,8 +990,9 @@ const bugdomItemTypeParamsSource: Record<ItemType, BugdomItemParamsSource> = {
       },
     },
     p1: {
-      type: "Integer",
+      type: "TypeSelector",
       description: "Axis/orientation selector (0=-, 1=\\\\, 2=|).",
+      options: { 0: "Horizontal", 1: "Diagonal", 2: "Vertical" },
       codeSample: {
         code: "r = itemPtr->parm[1];",
         fileName: "src/Items/Traps.c",
@@ -946,22 +1015,30 @@ const bugdomItemTypeParamsSource: Record<ItemType, BugdomItemParamsSource> = {
     p0: {
       type: "Integer",
       description: "Valve identifier used by linked water objects",
+      min: 0,
+      max: 254,
       codeSample: {
         code: "newObj->ValveID = itemPtr->parm[0];",
         fileName: "src/Items/Triggers.c",
         lineNumber: 1355,
       },
     },
-    p1: "Unknown",
-    p2: "Unknown",
-    p3: "Unknown",
+    p1: "Unused",
+    p2: "Unused",
+    p3: "Unused",
   },
   [ItemType.HoneyTube]: {
     flags: "Unknown",
     p0: {
-      type: "Integer",
+      type: "TypeSelector",
       description:
         "Tube type (0=bent, 1=remapped to straight, 2=straight, 3=taper).",
+      options: {
+        0: "Bent",
+        1: "Straight (legacy alias)",
+        2: "Straight",
+        3: "Taper",
+      },
       codeSample: {
         code: "n = itemPtr->parm[0];",
         fileName: "src/Items/Items2.c",
@@ -969,8 +1046,10 @@ const bugdomItemTypeParamsSource: Record<ItemType, BugdomItemParamsSource> = {
       },
     },
     p1: {
-      type: "Integer",
+      type: "Rotation",
       description: "Tube orientation (0-3, where each unit = 90°).",
+      divisions: 4,
+      multiplier: "PI2/4",
       codeSample: {
         code: "itemPtr->parm[1]",
         fileName: "src/Items/Items2.c",
@@ -990,10 +1069,10 @@ const bugdomItemTypeParamsSource: Record<ItemType, BugdomItemParamsSource> = {
   },
   [ItemType.Enemy_Larva]: {
     flags: "Unknown",
-    p0: "Unknown",
-    p1: "Unknown",
-    p2: "Unknown",
-    p3: "Unknown",
+    p0: "Unused",
+    p1: "Unused",
+    p2: "Unused",
+    p3: "Unused",
   },
   [ItemType.Enemy_FlyingBee]: {
     flags: "Unknown",
@@ -1010,13 +1089,15 @@ const bugdomItemTypeParamsSource: Record<ItemType, BugdomItemParamsSource> = {
     p1: {
       type: "Integer",
       description: "Detonator ID (for hive levels with keyed enemies)",
+      min: 0,
+      max: 254,
       codeSample: {
         code: "if (!gDetonatorBlown[itemPtr->parm[1]])						// see if detonator has been triggered",
         fileName: "src/Enemies/Enemy_Bee_Flying.c",
         lineNumber: 99,
       },
     },
-    p2: "Unknown",
+    p2: "Unused",
     p3: {
       type: "Bit Flags",
       flags: [
@@ -1037,14 +1118,16 @@ const bugdomItemTypeParamsSource: Record<ItemType, BugdomItemParamsSource> = {
     p0: {
       type: "Integer",
       description: "Detonator ID (for hive levels with keyed enemies)",
+      min: 0,
+      max: 254,
       codeSample: {
         code: "if (!gDetonatorBlown[itemPtr->parm[0]])									// see if detonator has been triggered",
         fileName: "src/Enemies/Enemy_WorkerBee.c",
         lineNumber: 105,
       },
     },
-    p1: "Unknown",
-    p2: "Unknown",
+    p1: "Unused",
+    p2: "Unused",
     p3: {
       type: "Bit Flags",
       flags: [
@@ -1071,36 +1154,36 @@ const bugdomItemTypeParamsSource: Record<ItemType, BugdomItemParamsSource> = {
         lineNumber: 114,
       },
     },
-    p1: "Unknown",
-    p2: "Unknown",
-    p3: "Unknown",
+    p1: "Unused",
+    p2: "Unused",
+    p3: "Unused",
   },
   [ItemType.RockLedge]: {
     flags: "Unknown",
-    p0: "Unknown",
-    p1: "Unknown",
-    p2: "Unknown",
-    p3: "Unknown",
+    p0: "Unused",
+    p1: "Unused",
+    p2: "Unused",
+    p3: "Unused",
   },
   [ItemType.Stump]: {
     flags: "Unknown",
-    p0: "Unknown",
-    p1: "Unknown",
-    p2: "Unknown",
-    p3: "Unknown",
+    p0: "Unused",
+    p1: "Unused",
+    p2: "Unused",
+    p3: "Unused",
   },
   [ItemType.RollingBoulder]: {
     flags: "Unknown",
-    p0: "Unknown",
-    p1: "Unknown",
-    p2: "Unknown",
-    p3: "Unknown",
+    p0: "Unused",
+    p1: "Unused",
+    p2: "Unused",
+    p3: "Unused",
   },
   [ItemType.Enemy_Roach]: {
     flags: "Unknown",
-    p0: "Unknown",
-    p1: "Unknown",
-    p2: "Unknown",
+    p0: "Unused",
+    p1: "Unused",
+    p2: "Unused",
     p3: {
       type: "Bit Flags",
       flags: [
@@ -1118,10 +1201,10 @@ const bugdomItemTypeParamsSource: Record<ItemType, BugdomItemParamsSource> = {
   },
   [ItemType.Enemy_Skippy]: {
     flags: "Unknown",
-    p0: "Unknown",
-    p1: "Unknown",
-    p2: "Unknown",
-    p3: "Unknown",
+    p0: "Unused",
+    p1: "Unused",
+    p2: "Unused",
+    p3: "Unused",
   },
   [ItemType.SlimePatch]: {
     flags: "Unknown",
@@ -1218,8 +1301,10 @@ const bugdomItemTypeParamsSource: Record<ItemType, BugdomItemParamsSource> = {
   [ItemType.BentAntPipe]: {
     flags: "Unknown",
     p0: {
-      type: "Integer",
+      type: "Rotation",
       description: "Pipe rotation (counter-clockwise quarter turns).",
+      divisions: 4,
+      multiplier: "PI/2",
       codeSample: {
         code: "gNewObjectDefinition.rot = (float)itemPtr->parm[0] * (PI/2);",
         fileName: "src/Items/Items.c",
@@ -1229,6 +1314,8 @@ const bugdomItemTypeParamsSource: Record<ItemType, BugdomItemParamsSource> = {
     p1: {
       type: "Integer",
       description: "Linked valve ID for spew logic.",
+      min: 0,
+      max: 254,
       codeSample: {
         code: "newObj->ValveID = itemPtr->parm[1];",
         fileName: "src/Items/Items.c",
@@ -1263,8 +1350,10 @@ const bugdomItemTypeParamsSource: Record<ItemType, BugdomItemParamsSource> = {
   [ItemType.HorizAntPipe]: {
     flags: "Unknown",
     p0: {
-      type: "Integer",
+      type: "Rotation",
       description: "Pipe rotation (counter-clockwise quarter turns).",
+      divisions: 4,
+      multiplier: "PI/2",
       codeSample: {
         code: "gNewObjectDefinition.rot = (float)itemPtr->parm[0] * (PI/2);",
         fileName: "src/Items/Items.c",
@@ -1283,6 +1372,8 @@ const bugdomItemTypeParamsSource: Record<ItemType, BugdomItemParamsSource> = {
     p2: {
       type: "Integer",
       description: "Linked valve ID for spew logic.",
+      min: 0,
+      max: 254,
       codeSample: {
         code: "newObj->ValveID = itemPtr->parm[2];",
         fileName: "src/Items/Items.c",
@@ -1315,9 +1406,9 @@ const bugdomItemTypeParamsSource: Record<ItemType, BugdomItemParamsSource> = {
   },
   [ItemType.Enemy_KingAnt]: {
     flags: "Unknown",
-    p0: "Unknown",
-    p1: "Unknown",
-    p2: "Unknown",
+    p0: "Unused",
+    p1: "Unused",
+    p2: "Unused",
     p3: {
       type: "Integer",
       description:
@@ -1342,16 +1433,16 @@ const bugdomItemTypeParamsSource: Record<ItemType, BugdomItemParamsSource> = {
         lineNumber: 1012,
       },
     },
-    p1: "Unknown",
-    p2: "Unknown",
-    p3: "Unknown",
+    p1: "Unused",
+    p2: "Unused",
+    p3: "Unused",
   },
   [ItemType.WoodPost]: {
     flags: "Unknown",
-    p0: "Unknown",
-    p1: "Unknown",
-    p2: "Unknown",
-    p3: "Unknown",
+    p0: "Unused",
+    p1: "Unused",
+    p2: "Unused",
+    p3: "Unused",
   },
   [ItemType.FloorSpike]: {
     flags: "Unknown",
@@ -1371,9 +1462,9 @@ const bugdomItemTypeParamsSource: Record<ItemType, BugdomItemParamsSource> = {
         lineNumber: 477,
       },
     },
-    p1: "Unknown",
-    p2: "Unknown",
-    p3: "Unknown",
+    p1: "Unused",
+    p2: "Unused",
+    p3: "Unused",
   },
 };
 
@@ -1381,3 +1472,152 @@ export const bugdomItemTypeParams = defineItemParams(
   "bugdom",
   bugdomItemTypeParamsSource,
 );
+
+export function getBugdomItemParamForLevel(
+  itemType: number,
+  paramKey: ItemParameterKey,
+  levelNum: number | undefined,
+  params?: ItemParameterValues,
+): ParamDescriptionSource | undefined {
+  if (itemType === ItemType.Rock && paramKey === "p0") {
+    if (
+      levelNum === BugdomLevelType.Training ||
+      levelNum === BugdomLevelType.Lawn
+    ) {
+      return {
+        type: "TypeSelector",
+        description: "Lawn rock variant",
+        options: { 0: "Big rock A", 1: "Little rock" },
+        codeSample: {
+          code: "// LAWN: 0 = big rock A; 1 = little rock",
+          fileName: "src/Items/Items2.c",
+          lineNumber: 668,
+        },
+      };
+    }
+
+    if (
+      levelNum === BugdomLevelType.NightAttack ||
+      levelNum === BugdomLevelType.Forest ||
+      levelNum === BugdomLevelType.HiveAttack
+    ) {
+      return {
+        type: "TypeSelector",
+        description: "Night/forest rock variant",
+        options: { 0: "Flat rock", 1: "Normal rock" },
+        codeSample: {
+          code: "// NIGHT & FOREST: 0 = flat; 1 = normal",
+          fileName: "src/Items/Items2.c",
+          lineNumber: 672,
+        },
+      };
+    }
+
+    return undefined;
+  }
+
+  if (itemType === ItemType.Firecracker && paramKey === "p0") {
+    if (
+      levelNum === BugdomLevelType.BeeHive ||
+      levelNum === BugdomLevelType.QueenBee
+    ) {
+      return {
+        type: "Integer",
+        description: "Detonator ID (indexes the 255-entry detonator state table)",
+        min: 0,
+        max: 254,
+        codeSample: {
+          code: "id = itemPtr->parm[0];\nif (gDetonatorBlown[id])",
+          fileName: "src/Items/Items2.c",
+          lineNumber: 80,
+        },
+      };
+    }
+
+    if (levelNum === BugdomLevelType.NightAttack) {
+      return {
+        type: "TypeSelector",
+        description: "Night firecracker kind",
+        options: { 0: "Cherry bomb", 1: "Firecracker" },
+        codeSample: {
+          code: "gNewObjectDefinition.type = NIGHT_MObjType_CherryBomb + itemPtr->parm[0];",
+          fileName: "src/Items/Items2.c",
+          lineNumber: 97,
+        },
+        additionalCodeSamples: [
+          {
+            code: "if (itemPtr->parm[0] == 0)\n    // cherry bomb\nelse\n    // firecracker",
+            fileName: "src/Items/Items2.c",
+            lineNumber: 121,
+          },
+        ],
+      };
+    }
+
+    return undefined;
+  }
+
+  if (paramKey === "p2" && params) {
+    const isWaterPatch = itemType === ItemType.WaterPatch;
+    const isOtherLiquid =
+      itemType === ItemType.HoneyPatch ||
+      itemType === ItemType.SlimePatch ||
+      itemType === ItemType.LavaPatch;
+
+    if (isWaterPatch && levelNum === BugdomLevelType.Pond) return "Unused";
+
+    if (isWaterPatch && (params.p3 & 2) !== 0) {
+      return {
+        type: "Integer",
+        description: "Underground water-table and valve ID index (0-7)",
+        min: 0,
+        max: 7,
+        codeSample: {
+          code: "y = yTable2[itemPtr->parm[2]];\nid = itemPtr->parm[2];",
+          fileName: "src/Items/Liquids.c",
+          lineNumber: 306,
+        },
+      };
+    }
+
+    const usesIndexedY = isWaterPatch
+      ? (params.p3 & 4) !== 0
+      : isOtherLiquid && (params.p3 & 1) !== 0;
+
+    if ((isWaterPatch || isOtherLiquid) && usesIndexedY) {
+      return {
+        type: "Integer",
+        description: "Indexed liquid height-table entry (0-5)",
+        min: 0,
+        max: 5,
+        codeSample: {
+          code: isWaterPatch
+            ? "y = yTable[itemPtr->parm[2]];"
+            : "GAME_ASSERT(itemPtr->parm[2] < 6);\ny = gLiquidYTable[kind][itemPtr->parm[2]];",
+          fileName: "src/Items/Liquids.c",
+          lineNumber: isWaterPatch ? 321 : 827,
+        },
+      };
+    }
+
+    if ((isWaterPatch || isOtherLiquid) && levelNum !== BugdomLevelType.Pond) {
+      return {
+        type: "Integer",
+        description: isWaterPatch
+          ? "Water height offset in 4-unit steps; 0 uses a 3-unit offset"
+          : "Liquid height offset in 10-unit steps; 0 uses a 40-unit offset",
+        min: 0,
+        max: 255,
+        codeSample: {
+          code: isWaterPatch
+            ? "yOff = itemPtr->parm[2];\nyOff *= 4.0f;\nif (yOff == 0.0f) yOff = 3.0f;"
+            : "yOff = itemPtr->parm[2];\nyOff *= 10.0f;\nif (yOff == 0.0f) yOff = 40.0f;",
+          fileName: "src/Items/Liquids.c",
+          lineNumber: isWaterPatch ? 328 : 832,
+        },
+      };
+    }
+  }
+
+  return undefined;
+}

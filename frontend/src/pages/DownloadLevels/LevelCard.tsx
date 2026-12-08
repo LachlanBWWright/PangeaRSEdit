@@ -9,22 +9,17 @@ import {
 } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import type { Level } from "@/data/levels";
-import type { Game } from "@/data/globals/globals";
 import {
   createDownloadHandler,
   createPlayInBrowserHandler,
   difficultyClass,
   isPlayableLevel,
+  type PlayInBrowser,
 } from "@/pages/DownloadLevels/levelCardActions";
 
 interface LevelCardProps {
   level: Level;
-  onPlayInBrowser: (
-    game: Game,
-    levelNumber: number,
-    dataBytes: Uint8Array | null,
-    rsrcBytes: Uint8Array | null,
-  ) => void;
+  onPlayInBrowser: PlayInBrowser;
 }
 
 export function LevelCard({ level, onPlayInBrowser }: LevelCardProps) {

@@ -39,7 +39,7 @@ export const splineItemTypeNames: Record<SplineItemType, string> = {
 // Parameter descriptions for each spline item type
 export const bugdom2SplineItemTypeParams: Record<SplineItemType, ItemParamsSource> = {
   [SplineItemType.PrimeEnemy_Gnome]: {
-    flags: "Gnome behavior flags",
+    flags: "Unknown",
     p0: "Unused",
     p1: "Unused",
     p2: "Unused",
@@ -47,7 +47,7 @@ export const bugdom2SplineItemTypeParams: Record<SplineItemType, ItemParamsSourc
   },
 
   [SplineItemType.PrimeEnemy_HouseFly]: {
-    flags: "House Fly behavior flags",
+    flags: "Unknown",
     p0: "Unused",
     p1: "Unused",
     p2: "Unused",
@@ -55,7 +55,7 @@ export const bugdom2SplineItemTypeParams: Record<SplineItemType, ItemParamsSourc
   },
 
   [SplineItemType.PrimeBumbleBee]: {
-    flags: "Bumble Bee behavior flags",
+    flags: "Unknown",
     p0: "Unused",
     p1: "Unused",
     p2: "Unused",
@@ -63,7 +63,7 @@ export const bugdom2SplineItemTypeParams: Record<SplineItemType, ItemParamsSourc
   },
 
   [SplineItemType.PrimeEnemy_Flea]: {
-    flags: "Flea behavior flags",
+    flags: "Unknown",
     p0: "Unused",
     p1: "Unused",
     p2: "Unused",
@@ -71,7 +71,7 @@ export const bugdom2SplineItemTypeParams: Record<SplineItemType, ItemParamsSourc
   },
 
   [SplineItemType.PrimeEnemy_Tick]: {
-    flags: "Tick behavior flags",
+    flags: "Unknown",
     p0: "Unused",
     p1: "Unused",
     p2: "Unused",
@@ -79,10 +79,11 @@ export const bugdom2SplineItemTypeParams: Record<SplineItemType, ItemParamsSourc
   },
 
   [SplineItemType.PrimeSlotCar]: {
-    flags: "Slot car behavior flags",
+    flags: "Unknown",
     p0: {
-      type: "Integer",
+      type: "TypeSelector",
       description: "Car number: 0 or 1 (determines which slot car to use)",
+      options: { 0: "Red car", 1: "Blue car" },
       codeSample: {
         code: "carNum = itemPtr->parm[0];\n// ...\nGAME_ASSERT(carNum == 0 || carNum == 1);",
         fileName: "SlotCar.c",
@@ -95,7 +96,7 @@ export const bugdom2SplineItemTypeParams: Record<SplineItemType, ItemParamsSourc
   },
 
   [SplineItemType.PrimeEnemy_ToySoldier]: {
-    flags: "Toy Soldier behavior flags",
+    flags: "Unknown",
     p0: "Unused",
     p1: "Unused",
     p2: "Unused",
@@ -103,7 +104,7 @@ export const bugdom2SplineItemTypeParams: Record<SplineItemType, ItemParamsSourc
   },
 
   [SplineItemType.PrimeEnemy_Otto]: {
-    flags: "Otto enemy behavior flags",
+    flags: "Unknown",
     p0: "Unused",
     p1: "Unused",
     p2: "Unused",
@@ -111,7 +112,7 @@ export const bugdom2SplineItemTypeParams: Record<SplineItemType, ItemParamsSourc
   },
 
   [SplineItemType.PrimeEnemy_Dragonfly]: {
-    flags: "Dragonfly behavior flags",
+    flags: "Unknown",
     p0: "Unused",
     p1: "Unused",
     p2: "Unused",
@@ -119,7 +120,7 @@ export const bugdom2SplineItemTypeParams: Record<SplineItemType, ItemParamsSourc
   },
 
   [SplineItemType.PrimeVacuume]: {
-    flags: "Vacuum behavior flags",
+    flags: "Unknown",
     p0: "Unused",
     p1: "Unused",
     p2: "Unused",
@@ -127,10 +128,14 @@ export const bugdom2SplineItemTypeParams: Record<SplineItemType, ItemParamsSourc
   },
 
   [SplineItemType.PrimeMothPath]: {
-    flags: "Moth path behavior flags",
+    flags: "Unknown",
     p0: {
-      type: "Integer",
+      type: "TypeSelector",
       description: "Path number for moth navigation system",
+      options: {
+        0: "Path 0", 1: "Path 1", 2: "Path 2", 3: "Path 3", 4: "Path 4",
+        5: "Path 5", 6: "Path 6", 7: "Path 7", 8: "Path 8", 9: "Path 9",
+      },
       codeSample: {
         code: 'int pathNum = itemPtr->parm[0];\n// ...\nif (pathNum >= MAX_MOTH_PATHS)\n    DoFatalAlert("PrimeMothPath: pathNum > MAX_MOTH_PATHS");\n// ...\ngMothPaths[pathNum] = splineNum;',
         fileName: "Enemy_Moth.c",
@@ -143,7 +148,7 @@ export const bugdom2SplineItemTypeParams: Record<SplineItemType, ItemParamsSourc
   },
 
   [SplineItemType.PrimeEnemy_ComputerBug]: {
-    flags: "Computer Bug behavior flags",
+    flags: "Unknown",
     p0: "Unused",
     p1: "Unused",
     p2: "Unused",
@@ -151,7 +156,7 @@ export const bugdom2SplineItemTypeParams: Record<SplineItemType, ItemParamsSourc
   },
 
   [SplineItemType.PrimeHanger]: {
-    flags: "Hanger behavior flags",
+    flags: "Unknown",
     p0: "Unused",
     p1: "Unused",
     p2: "Unused",
@@ -159,7 +164,7 @@ export const bugdom2SplineItemTypeParams: Record<SplineItemType, ItemParamsSourc
   },
 
   [SplineItemType.PrimeEnemy_Roach]: {
-    flags: "Roach behavior flags",
+    flags: "Unknown",
     p0: "Unused",
     p1: "Unused",
     p2: "Unused",
@@ -167,10 +172,11 @@ export const bugdom2SplineItemTypeParams: Record<SplineItemType, ItemParamsSourc
   },
 
   [SplineItemType.PrimeEnemy_Ant]: {
-    flags: "Ant behavior flags",
+    flags: "Unknown",
     p0: {
-      type: "Integer",
-      description: "Food type carried by ant",
+      type: "TypeSelector",
+      description: "Food carried by the ant (0=cheese, 1=cherry, 2=olive)",
+      options: { 0: "Cheese", 1: "Cherry", 2: "Olive" },
       codeSample: {
         code: "int foodType = itemPtr->parm[0];\n// ...\nnewObj = MakeAnt(x,z, ANT_ANIM_WALKFOOD, foodType);",
         fileName: "Enemy_Ant.c",

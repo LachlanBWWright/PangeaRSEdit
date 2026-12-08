@@ -1,9 +1,11 @@
 import { describe, it, expect } from "vitest";
-import { existsSync, readFileSync } from "fs";
+import { readFileSync } from "fs";
 import { join } from "path";
 import { parseGlbImportResult } from "./useFileUpload";
 import { parseSkeletonRsrc } from "@/modelParsers/skeletonRsrc/parseSkeletonRsrcTS";
 import { parseBG3DWithSkeletonResource } from "@/modelParsers/bg3dWithSkeleton";
+
+const ottoSkeleton = join(__dirname, "../../../../public/games/ottomatic/skeletons");
 
 function bufferFromFile(filePath: string): ArrayBuffer {
   const buf = readFileSync(filePath);
@@ -12,13 +14,7 @@ function bufferFromFile(filePath: string): ArrayBuffer {
 
 describe("GLB import parsing", () => {
   it("falls back to direct BG3D parsing when no skeleton bytes are preserved", async () => {
-    const bg3dPath = join(__dirname, "../../../../../public/games/ottomatic/skeletons/Otto.bg3d");
-    if (!existsSync(bg3dPath)) {
-      console.warn(`Skipping - file not found: ${bg3dPath}`);
-      return;
-    }
-
-    const bg3dBuffer = bufferFromFile(bg3dPath);
+    const bg3dBuffer = bufferFromFile(join(ottoSkeleton, "Otto.bg3d"));
     const result = await parseGlbImportResult({
       type: "glb-to-bg3d",
       result: bg3dBuffer,
@@ -32,16 +28,8 @@ describe("GLB import parsing", () => {
   });
 
   it("prefers parsed GLB data when provided", async () => {
-    const bg3dPath = join(__dirname, "../../../../../public/games/ottomatic/skeletons/Otto.bg3d");
-    const skelPath = join(__dirname, "../../../../../public/games/ottomatic/skeletons/Otto.skeleton.rsrc");
-
-    if (!existsSync(bg3dPath) || !existsSync(skelPath)) {
-      console.warn(`Skipping - files not found: ${bg3dPath}`);
-      return;
-    }
-
-    const bg3dBuffer = bufferFromFile(bg3dPath);
-    const skeletonBuffer = bufferFromFile(skelPath);
+    const bg3dBuffer = bufferFromFile(join(ottoSkeleton, "Otto.bg3d"));
+    const skeletonBuffer = bufferFromFile(join(ottoSkeleton, "Otto.skeleton.rsrc"));
 
     const skeletonResource = await parseSkeletonRsrc(skeletonBuffer);
     const parsed = parseBG3DWithSkeletonResource(bg3dBuffer, skeletonResource);

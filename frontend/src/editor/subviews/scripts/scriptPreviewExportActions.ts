@@ -6,6 +6,8 @@ import { snapshotCanvasImages } from "@/data/level-io/terrainImageSnapshots";
 import { buildPreviewTerrainBlobs } from "@/data/saveMap/saveMap";
 import { combineLevelData } from "@/data/utils/levelDataUtils";
 import { prepareDownloadData } from "@/editor/utils/introPromptUtils";
+import { getLevelLaunchIssues, getLevelObjectiveIssues, usesTerrainPlayerStart } from "@/validation/levelObjectives";
+import { validateLevelPlayability } from "@/validation/levelPlayability";
 import type {
   FenceData,
   HeaderData,
@@ -45,16 +47,13 @@ export interface ScriptPreviewBundle {
   readonly dataBytes: Uint8Array | null;
   readonly rsrcBytes: Uint8Array | null;
   readonly textureBytes: Uint8Array | null;
+  readonly objectiveIssues: readonly string[];
   readonly customFiles: readonly {
     readonly path: string;
     readonly data: Uint8Array;
   }[];
   readonly nextState?: ScriptWorkspaceState;
 }
-
-const EMPTY_NATIVE_PREVIEW_SCRIPT = new TextEncoder().encode(
-  "return {}\n",
-);
 
 function buildLevelData(
   params: ScriptLevelDataInput,
@@ -113,12 +112,7 @@ export async function prepareScriptPreviewBundle(
     readonly compiledState?: ScriptWorkspaceState | null;
   },
 ): Promise<Result<ScriptPreviewBundle, string>> {
-  let customFiles: readonly { readonly path: string; readonly data: Uint8Array }[] = [
-    {
-      path: "Data/Scripts/dist/main.lua",
-      data: EMPTY_NATIVE_PREVIEW_SCRIPT,
-    },
-  ];
+  let customFiles: ScriptPreviewBundle["customFiles"] = [];
   if (params.compiledState) {
     const previewFilesResult = await buildPreviewScriptFilesAsync(
       params.compiledState,
@@ -134,10 +128,20 @@ export async function prepareScriptPreviewBundle(
     return err(levelDataResult.error);
   }
 
+  const data = prepareDownloadData(levelDataResult.value, params.globals);
+  const game = params.globals.GAME_TYPE;
+  const level = params.levelNumber ?? 0;
+  const playability = validateLevelPlayability(data, game, usesTerrainPlayerStart(game, level, data));
+  if (playability.isErr()) return err(playability.error);
+  const blockers = getLevelLaunchIssues(data, game, level);
+  if (blockers.length > 0) return err(blockers.join("\n"));
+
   const previewTerrain = await buildPreviewTerrainBlobs(
-    prepareDownloadData(levelDataResult.value, params.globals),
+    data,
     params.globals,
     [...params.mapImages],
+    undefined,
+    false,
   );
   if (!previewTerrain) {
     return err("Failed to prepare preview terrain data");
@@ -147,6 +151,7 @@ export async function prepareScriptPreviewBundle(
     dataBytes: previewTerrain.dataBytes,
     rsrcBytes: previewTerrain.rsrcBytes,
     textureBytes: previewTerrain.textureBytes,
+    objectiveIssues: getLevelObjectiveIssues(data, game, level),
     customFiles,
     nextState: params.compiledState
       ? {

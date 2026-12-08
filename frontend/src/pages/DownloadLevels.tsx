@@ -26,9 +26,10 @@ export function DownloadLevels() {
     levelNumber: number,
     dataBytes: Uint8Array | null,
     rsrcBytes: Uint8Array | null,
+    canLaunchLevel?: (levelNumber: number) => boolean,
   ) => {
     setDialogState(
-      openCustomLevelDialog(game, levelNumber, dataBytes, rsrcBytes),
+      openCustomLevelDialog(game, levelNumber, dataBytes, rsrcBytes, canLaunchLevel),
     );
   };
 
@@ -119,6 +120,7 @@ export function DownloadLevels() {
             setDialogState((currentState) => ({ ...currentState, level }));
           }}
           terrainDataBytes={dialogState.terrainDataBytes}
+          canLaunchLevel={dialogState.canLaunchLevel}
           terrainRsrcBytes={dialogState.terrainRsrcBytes}
           terrainTextureBytes={null}
           normalLaunch={dialogState.normalLaunch}

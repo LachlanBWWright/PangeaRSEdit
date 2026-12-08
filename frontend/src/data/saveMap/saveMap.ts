@@ -7,6 +7,9 @@ import {
 } from "@/data/level-io/levelIoWorkerClient";
 import type { LevelIoProgress } from "@/data/level-io/levelIoTypes";
 import { getFeatureFlags } from "@/config/featureFlags";
+import { toast } from "sonner";
+import { validateLevelPlayability } from "@/validation/levelPlayability";
+import { validateLevelDataForGameIfEnabled } from "@/data/level-io/levelValidationGate";
 import {
   cacheDownloadArtifacts,
   cachePreviewArtifacts,
@@ -36,11 +39,20 @@ export async function buildPreviewTerrainBlobs(
   globals: GlobalsInterface,
   mapImages: HTMLCanvasElement[] | undefined,
   onProgress?: (progress: LevelIoProgress) => void,
+  requireSpawn = true,
 ): Promise<{
   dataBytes: Uint8Array | null;
   rsrcBytes: Uint8Array | null;
   textureBytes: Uint8Array | null;
 } | null> {
+  const playability = validateLevelPlayability(data, globals.GAME_TYPE, requireSpawn);
+  if (playability.isErr()) {
+    toast.error("Level preview blocked", {
+      description: playability.error,
+      classNames: { description: "whitespace-pre-line" },
+    });
+    return null;
+  }
   const snapshotResult = snapshotCanvasImages(mapImages ?? []);
   if (snapshotResult.isErr()) {
     return null;
@@ -161,6 +173,16 @@ export async function saveMap({
       snapshotResult.value.length > 0,
     );
     if (cachedFiles) {
+      const validation = validateLevelDataForGameIfEnabled(
+        data,
+        globals.GAME_TYPE,
+        getFeatureFlags().levelValidation,
+        mapFile.name,
+      );
+      if (validation.isErr()) {
+        toast({ title: "Download failed", description: validation.error });
+        return;
+      }
       for (const file of cachedFiles) downloadBytes(file.bytes, file.filename);
       toast({ title: "Map Downloaded!" });
       return;
@@ -170,6 +192,7 @@ export async function saveMap({
     {
       globals,
       fileName: mapDownloadName ?? mapFile.name,
+      validationFileName: mapFile.name,
       mapImagesFileName: mapImagesFile?.name,
       levelData: data,
       mapImages: snapshotResult.value,

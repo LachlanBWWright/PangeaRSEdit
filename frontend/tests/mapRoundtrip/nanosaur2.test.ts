@@ -175,16 +175,11 @@ describe("Nanosaur 2 Multiple Levels", () => {
     "flag1.ter.rsrc",
   ];
 
-  const basePath = join(__dirname, "../../../games/nanosaur2/Data/Terrain/");
+  const basePath = join(__dirname, "../../public/assets/nanosaur2/terrain/");
 
   for (const levelFile of levelsToTest) {
     it(`should parse and roundtrip ${levelFile}`, async () => {
       const filePath = join(basePath, levelFile);
-
-      if (!existsSync(filePath)) {
-        console.log(`Skipping ${levelFile} - file not found`);
-        return;
-      }
 
       const data = readFileSync(filePath);
 

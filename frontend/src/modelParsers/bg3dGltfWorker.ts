@@ -4,7 +4,8 @@ import { parseBG3DWithSkeletonResource } from "./bg3dWithSkeleton";
 import { parse3DMF } from "./parse3dmf";
 import { WebIO } from "@gltf-transform/core";
 import type { SkeletonResource } from "../python/structSpecs/skeleton/skeletonInterface";
-import { Result } from "neverthrow";
+import { err, Result } from "neverthrow";
+import { hasBG3XSignature } from "./normalizeBG3X";
 import { arrayBufferSchema } from "../schemas/common";
 import {
   normalizeGltfAsset,
@@ -30,7 +31,14 @@ function toExactArrayBuffer(data: ArrayBuffer | Uint8Array): ArrayBuffer {
 // Helper function to detect file format and parse accordingly
 function parseModelBuffer(
   buffer: ArrayBuffer,
+  experimentalFormat?: "allow-bg3x" | "require-bg3x",
 ): Result<BG3DParseResult, string> {
+  if (import.meta.env.DEV && experimentalFormat && hasBG3XSignature(buffer)) {
+    return parseBG3D(buffer, undefined, { allowBG3X: true });
+  }
+  if (experimentalFormat === "require-bg3x") {
+    return err("The selected file does not contain a supported experimental BG3X model.");
+  }
   // Check magic number to detect format
   const view = new DataView(buffer);
   if (buffer.byteLength >= 4) {
@@ -49,6 +57,7 @@ export type BG3DGltfWorkerMessage =
   | {
       type: "bg3d-to-glb";
       buffer: ArrayBuffer;
+      experimentalFormat?: "allow-bg3x" | "require-bg3x";
       requestId?: string;
     }
   | {
@@ -151,7 +160,7 @@ self.onmessage = (e: MessageEvent<BG3DGltfWorkerMessage>) => {
   const requestId = msg.requestId;
   return (async () => {
     if (msg.type === "bg3d-to-glb") {
-      const parseResult = parseModelBuffer(msg.buffer);
+      const parseResult = parseModelBuffer(msg.buffer, msg.experimentalFormat);
       if (parseResult.isErr()) {
         const response = {
           type: "error",

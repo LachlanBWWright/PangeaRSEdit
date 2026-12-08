@@ -1,16 +1,10 @@
-import { TerrainItemTypeParams } from "@/data/items/ottoItemType";
-import { bugdomItemTypeParams } from "@/data/items/bugdomItemType";
-import { bugdom2ItemTypeParams } from "@/data/items/bugdom2ItemType";
-import { nanosaurItemTypeParams } from "@/data/items/nanosaurItemType";
-import { nanosaur2ItemTypeParams } from "@/data/items/nanosaur2ItemType";
-import { croMagItemTypeParams } from "@/data/items/croMagItemType";
-import { billyFrontierItemTypeParams } from "@/data/items/billyFrontierItemType";
 import type {
-  FlagDescription,
   ParamDescription,
 } from "@/data/items/itemParams";
+import { canPlaceTerrainItem, getTerrainParameterDefinitions, setTerrainItemParameter, type ItemParameterContext } from "@/data/items/itemParameterDefinitions";
+import { getItemParameterDefaults, type ItemParameterKey } from "@/data/items/itemParameterValues";
 import { getItemTypes } from "@/data/items/getItemTypes";
-import { Game, type GlobalsInterface } from "@/data/globals/globals";
+import type { GlobalsInterface } from "@/data/globals/globals";
 import type { ItemData } from "@/python/structSpecs/LevelTypes";
 
 export function getAllItemValues(globals: GlobalsInterface): number[] {
@@ -43,41 +37,27 @@ export function getSelectedItem(data: ItemData, index: number | undefined) {
 export function getSelectedItemParams(
   globals: GlobalsInterface,
   type: number | undefined,
+  context?: ItemParameterContext,
 ) {
-  if (type === undefined) {
-    return undefined;
-  }
-  switch (globals.GAME_TYPE) {
-    case Game.OTTO_MATIC:
-      return TerrainItemTypeParams[type];
-    case Game.BUGDOM:
-      return bugdomItemTypeParams[type];
-    case Game.BUGDOM_2:
-      return bugdom2ItemTypeParams[type];
-    case Game.NANOSAUR:
-      return nanosaurItemTypeParams[type];
-    case Game.NANOSAUR_2:
-      return nanosaur2ItemTypeParams[type];
-    case Game.CRO_MAG:
-      return croMagItemTypeParams[type];
-    case Game.BILLY_FRONTIER:
-      return billyFrontierItemTypeParams[type];
-    case Game.MIGHTY_MIKE:
-      return undefined;
-  }
+  return type === undefined ? undefined : getTerrainParameterDefinitions(globals.GAME_TYPE, type, context);
 }
 
 export function updateSelectedItemType(
   data: ItemData,
   selectedItem: number | undefined,
   type: number,
+  globals: GlobalsInterface,
+  context?: ItemParameterContext,
 ): void {
-  if (selectedItem === undefined) {
+  if (selectedItem === undefined || !Object.hasOwn(globals.ITEM_TYPES, type) ||
+      !canPlaceTerrainItem(globals.GAME_TYPE, type, context)) {
     return;
   }
   const item = data.Itms[1000]?.obj?.[selectedItem];
-  if (item) {
+  if (item && item.type !== type) {
+    Object.assign(item, getItemParameterDefaults(getTerrainParameterDefinitions(globals.GAME_TYPE, type, context)));
     item.type = type;
+    item.flags = 0;
   }
 }
 
@@ -99,37 +79,17 @@ export function updateSelectedItemPosition(
 export function updateSelectedItemParam(
   data: ItemData,
   selectedItem: number | undefined,
-  paramKey: "p0" | "p1" | "p2" | "p3",
+  paramKey: ItemParameterKey,
   value: number,
+  globals: GlobalsInterface,
+  context?: ItemParameterContext,
 ): void {
   if (selectedItem === undefined) {
     return;
   }
   const item = data.Itms[1000]?.obj?.[selectedItem];
   if (item) {
-    item[paramKey] = value;
-  }
-}
-
-export function updateSelectedItemBitFlag(
-  data: ItemData,
-  selectedItem: number | undefined,
-  paramKey: "p0" | "p1" | "p2" | "p3",
-  flag: FlagDescription,
-  checked: boolean,
-): void {
-  if (selectedItem === undefined) {
-    return;
-  }
-  const item = data.Itms[1000]?.obj?.[selectedItem];
-  if (!item) {
-    return;
-  }
-  const mask = 1 << flag.index;
-  if (checked) {
-    item[paramKey] |= mask;
-  } else {
-    item[paramKey] &= ~mask;
+    setTerrainItemParameter(globals.GAME_TYPE, item, paramKey, value, context);
   }
 }
 

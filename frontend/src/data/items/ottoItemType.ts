@@ -4,6 +4,8 @@ import {
   ParamDescriptionSource,
   defineItemParams,
 } from "./itemParams";
+import { OttoLevelType } from "@/editor/utils/levelType";
+import type { ItemParameterKey, ItemParameterValues } from "./itemParameterValues";
 
 function sourceInteger(
   description: string,
@@ -303,8 +305,10 @@ const terrainItemTypeParamsSource: Record<ItemType, OttoItemParamsSource> = {
   [ItemType.StartCoords]: {
     flags: "Used internally by terrain system",
     p0: {
-      type: "Integer",
-      description: "Starting aim direction (0-7)",
+      type: "Rotation",
+      description: "Starting aim direction in 45° steps",
+      divisions: 8,
+      multiplier: "PI2/8",
       codeSample: {
         code: "gPlayerInfo.startRotY = (float)itemPtr[i].parm[0] * (PI2/8.0f); // calc starting rotation aim",
         fileName: "Terrain/Terrain2.c",
@@ -318,9 +322,9 @@ const terrainItemTypeParamsSource: Record<ItemType, OttoItemParamsSource> = {
   [ItemType.BasicPlant]: {
     flags: "Auto-fade status bits",
     p0: {
-      type: "Integer",
-      description:
-        "Plant type (0=Farm Tree, 1=Jungle Fern, 2=Jungle Flower, 3=Jungle Leafy Plant, 4=Cloud Topiary 0, 5=Cloud Topiary 1, 6=Cloud Topiary 2, 7=Fire/Ice Pine Tree, 8=Fire/Ice Snow Tree)",
+      type: "TypeSelector",
+      description: "Plant type",
+      options: { 0: "Farm Tree", 1: "Jungle Fern", 2: "Jungle Flower", 3: "Jungle Leafy Plant", 4: "Cloud Topiary 0", 5: "Cloud Topiary 1", 6: "Cloud Topiary 2", 7: "Fire/Ice Pine Tree", 8: "Fire/Ice Snow Tree" },
       codeSample: {
         code: "int type = itemPtr->parm[0]; // get plant type",
         fileName: "Items/Items.c",
@@ -370,9 +374,9 @@ const terrainItemTypeParamsSource: Record<ItemType, OttoItemParamsSource> = {
   [ItemType.Human]: {
     flags: "Auto-fade status bits",
     p0: {
-      type: "Integer",
-      description:
-        "Human type (0=Farmer, 1=Beewoman, 2=Scientist, 3=Skirtlady)",
+      type: "TypeSelector",
+      description: "Human type",
+      options: { 0: "Farmer", 1: "Bee Woman", 2: "Scientist", 3: "Skirt Lady" },
       codeSample: {
         code: "Byte humanType = itemPtr->parm[0];",
         fileName: "Items/Humans.c",
@@ -399,8 +403,9 @@ const terrainItemTypeParamsSource: Record<ItemType, OttoItemParamsSource> = {
   [ItemType.Atom]: {
     flags: "Auto-fade status bits",
     p0: {
-      type: "Integer",
-      description: "Atom type (0=Red, 1=Green, 2=Blue)",
+      type: "TypeSelector",
+      description: "Atom color",
+      options: { 0: "Red", 1: "Green", 2: "Blue" },
       codeSample: {
         code: "newObj = MakeAtom(x,ty + yoff,z, itemPtr->parm[0]);",
         fileName: "Items/Powerups.c",
@@ -519,9 +524,9 @@ const terrainItemTypeParamsSource: Record<ItemType, OttoItemParamsSource> = {
   },
   [ItemType.Enemy_Onion]: {
     flags: "Auto-fade status bits",
-    p0: "Unknown",
-    p1: "Unknown",
-    p2: "Unknown",
+    p0: "Unused",
+    p1: "Unused",
+    p2: "Unused",
     p3: {
       type: "Bit Flags",
       flags: [
@@ -548,9 +553,9 @@ const terrainItemTypeParamsSource: Record<ItemType, OttoItemParamsSource> = {
   },
   [ItemType.Enemy_Corn]: {
     flags: "Auto-fade status bits",
-    p0: "Unknown",
-    p1: "Unknown",
-    p2: "Unknown",
+    p0: "Unused",
+    p1: "Unused",
+    p2: "Unused",
     p3: {
       type: "Bit Flags",
       flags: [
@@ -577,9 +582,9 @@ const terrainItemTypeParamsSource: Record<ItemType, OttoItemParamsSource> = {
   },
   [ItemType.Enemy_Tomato]: {
     flags: "Auto-fade status bits",
-    p0: "Unknown",
-    p1: "Unknown",
-    p2: "Unknown",
+    p0: "Unused",
+    p1: "Unused",
+    p2: "Unused",
     p3: {
       type: "Bit Flags",
       flags: [
@@ -631,10 +636,9 @@ const terrainItemTypeParamsSource: Record<ItemType, OttoItemParamsSource> = {
   [ItemType.WoodenGate]: {
     flags: "Auto-fade status bits",
     p0: {
-      type: "Rotation",
-      description: "Rotation (0=0°, 1=90°)",
-      divisions: 4,
-      multiplier: "PI/2",
+      type: "TypeSelector",
+      description: "Gate orientation",
+      options: { 0: "0°", 1: "90°" },
       codeSample: {
         code: "if (itemPtr->parm[0] == 1)\n  gNewObjectDefinition.rot = PI/2;\nelse\n  gNewObjectDefinition.rot = 0;",
         fileName: "Items/Triggers.c",
@@ -648,8 +652,10 @@ const terrainItemTypeParamsSource: Record<ItemType, OttoItemParamsSource> = {
   [ItemType.PhonePole]: {
     flags: "Auto-fade status bits",
     p0: {
-      type: "Integer",
-      description: "Rotation (0-1, multiplied by PI)",
+      type: "Rotation",
+      description: "Rotation in 180° steps",
+      divisions: 2,
+      multiplier: "PI",
       codeSample: {
         code: "gNewObjectDefinition.rot = (float)itemPtr->parm[0] * PI;",
         fileName: "Items/Items.c",
@@ -671,9 +677,9 @@ const terrainItemTypeParamsSource: Record<ItemType, OttoItemParamsSource> = {
     flags: "Auto-fade status bits | Saucer target",
     p0: {
       type: "Integer",
-      description: "Gate type (0=Wood, 1=Metal)",
+      description: "Sprout type (0=Corn, 1=Onion, 2=Tomato)",
       codeSample: {
-        code: "int type = itemPtr->parm[0]; // get gate type",
+        code: "int type = itemPtr->parm[0]; // get sprout type",
         fileName: "Items/Items.c",
         lineNumber: 235,
       },
@@ -699,10 +705,9 @@ const terrainItemTypeParamsSource: Record<ItemType, OttoItemParamsSource> = {
   [ItemType.MetalGate]: {
     flags: "Auto-fade status bits",
     p0: {
-      type: "Rotation",
-      description: "Rotation (0=0°, 1=90°)",
-      divisions: 4,
-      multiplier: "PI/2",
+      type: "TypeSelector",
+      description: "Gate orientation",
+      options: { 0: "0°", 1: "90°" },
       codeSample: {
         code: "if (itemPtr->parm[0] == 1)\n  gNewObjectDefinition.rot = PI/2;\nelse\n  gNewObjectDefinition.rot = 0;",
         fileName: "Items/Triggers.c",
@@ -766,8 +771,10 @@ const terrainItemTypeParamsSource: Record<ItemType, OttoItemParamsSource> = {
   [ItemType.OutHouse]: {
     flags: "Auto-fade status bits",
     p0: {
-      type: "Integer",
-      description: "Rotation (0-3, multiplied by PI/2)",
+      type: "Rotation",
+      description: "Rotation in 90° steps",
+      divisions: 4,
+      multiplier: "PI/2",
       codeSample: {
         code: "gNewObjectDefinition.rot = (float)itemPtr->parm[0] * (PI/2);",
         fileName: "Items/Items.c",
@@ -807,8 +814,10 @@ const terrainItemTypeParamsSource: Record<ItemType, OttoItemParamsSource> = {
       },
     },
     p1: {
-      type: "Integer",
-      description: "Rotation (0-3, multiplied by PI/2)",
+      type: "Rotation",
+      description: "Rotation in 90° steps",
+      divisions: 4,
+      multiplier: "PI/2",
       codeSample: {
         code: "gNewObjectDefinition.rot = (float)itemPtr->parm[1] * (PI/2);",
         fileName: "Items/Items.c",
@@ -821,8 +830,10 @@ const terrainItemTypeParamsSource: Record<ItemType, OttoItemParamsSource> = {
   [ItemType.ExitRocket]: {
     flags: "Auto-fade status bits",
     p0: {
-      type: "Integer",
-      description: "Rocket rotation (0-7, where each unit = 45°).",
+      type: "Rotation",
+      description: "Rocket rotation in 45° steps",
+      divisions: 8,
+      multiplier: "PI2/8",
       codeSample: {
         code: "gNewObjectDefinition.rot = (float)itemPtr->parm[0] * (PI2/8.0f);",
         fileName: "Player/Player.c",
@@ -845,8 +856,10 @@ const terrainItemTypeParamsSource: Record<ItemType, OttoItemParamsSource> = {
       },
     },
     p1: {
-      type: "Integer",
-      description: "Respawn facing (0-7, where each unit = 45°).",
+      type: "Rotation",
+      description: "Respawn facing in 45° steps",
+      divisions: 8,
+      multiplier: "PI2/8",
       codeSample: {
         code: "base->ReincarnationAim = (float)itemPtr->parm[1] * (PI2/8.0f);",
         fileName: "Items/Triggers.c",
@@ -859,9 +872,9 @@ const terrainItemTypeParamsSource: Record<ItemType, OttoItemParamsSource> = {
   [ItemType.SlimePipe]: {
     flags: "Auto-fade status bits",
     p0: {
-      type: "Integer",
-      description:
-        "Pipe type (0=FancyJ, 1=BentTube, 2=StraightTube, 3=LongU, 4=ShortU, 5=GrateTube)",
+      type: "TypeSelector",
+      description: "Pipe type",
+      options: { 0: "Fancy J", 1: "Normal Tube", 2: "M Tube", 3: "Short Tube", 4: "T Tube", 5: "Grate Tube", 6: "Valve Tube" },
       codeSample: {
         code: "int type = itemPtr->parm[0];",
         fileName: "Items/Items.c",
@@ -869,8 +882,10 @@ const terrainItemTypeParamsSource: Record<ItemType, OttoItemParamsSource> = {
       },
     },
     p1: {
-      type: "Integer",
-      description: "Rotation (0-3, multiplied by PI2/8 = PI/4 per step)",
+      type: "Rotation",
+      description: "Rotation in 45° steps",
+      divisions: 8,
+      multiplier: "PI2/8",
       codeSample: {
         code: "gNewObjectDefinition.rot = r = (float)itemPtr->parm[1] * (PI2/8);",
         fileName: "Items/Items.c",
@@ -878,8 +893,9 @@ const terrainItemTypeParamsSource: Record<ItemType, OttoItemParamsSource> = {
       },
     },
     p2: {
-      type: "Integer",
-      description: "Slime color (0=Green, 1=Red, 2=Purple)",
+      type: "TypeSelector",
+      description: "Slime color",
+      options: { 0: "Green", 1: "Red", 2: "Purple" },
       codeSample: {
         code: "slime->OozeColor = itemPtr->parm[2];",
         fileName: "Items/Items.c",
@@ -891,8 +907,10 @@ const terrainItemTypeParamsSource: Record<ItemType, OttoItemParamsSource> = {
   [ItemType.FallingCrystal]: {
     flags: "Auto-fade status bits | Hidden (starts underground)",
     p0: {
-      type: "Integer",
-      description: "Rotation (0-7, multiplied by PI2/8)",
+      type: "Rotation",
+      description: "Rotation in 45° steps",
+      divisions: 8,
+      multiplier: "PI2/8",
       codeSample: {
         code: "gNewObjectDefinition.rot = (float)itemPtr->parm[0] * (PI2/8.0f);",
         fileName: "Items/Traps.c",
@@ -900,8 +918,9 @@ const terrainItemTypeParamsSource: Record<ItemType, OttoItemParamsSource> = {
       },
     },
     p1: {
-      type: "Integer",
-      description: "Crystal color (0=Blue, 1=Green, 2=Red)",
+      type: "TypeSelector",
+      description: "Crystal color",
+      options: { 0: "Blue", 1: "Green", 2: "Red" },
       codeSample: {
         code: "gNewObjectDefinition.type = SLIME_ObjType_FallingCrystal_Blue + itemPtr->parm[1];",
         fileName: "Items/Traps.c",
@@ -921,8 +940,9 @@ const terrainItemTypeParamsSource: Record<ItemType, OttoItemParamsSource> = {
   [ItemType.BlobBossTube]: {
     flags: "Auto-fade status bits",
     p0: {
-      type: "Integer",
-      description: "Tube type (0=Bent, 1=Straight)",
+      type: "TypeSelector",
+      description: "Tube type",
+      options: { 0: "Bent tube", 1: "Loop 1", 2: "Loop 2", 3: "Straight tube 1", 4: "Straight tube 2" },
       codeSample: {
         code: "int		type = itemPtr->parm[0];",
         fileName: "Items/Items.c",
@@ -930,8 +950,10 @@ const terrainItemTypeParamsSource: Record<ItemType, OttoItemParamsSource> = {
       },
     },
     p1: {
-      type: "Integer",
-      description: "Rotation (0-3, multiplied by PI/2)",
+      type: "Rotation",
+      description: "Rotation in 90° steps",
+      divisions: 4,
+      multiplier: "PI/2",
       codeSample: {
         code: "gNewObjectDefinition.rot = (float)itemPtr->parm[1] * PI/2;",
         fileName: "Items/Items.c",
@@ -968,8 +990,10 @@ const terrainItemTypeParamsSource: Record<ItemType, OttoItemParamsSource> = {
       },
     },
     p1: {
-      type: "Integer",
-      description: "Rotation (0-3, multiplied by PI2/4)",
+      type: "Rotation",
+      description: "Rotation in 90° steps",
+      divisions: 4,
+      multiplier: "PI2/4",
       codeSample: {
         code: "gNewObjectDefinition.rot = (float)itemPtr->parm[1] * (PI2/4.0f);",
         fileName: "Items/Items.c",
@@ -982,10 +1006,9 @@ const terrainItemTypeParamsSource: Record<ItemType, OttoItemParamsSource> = {
   [ItemType.JungleGate]: {
     flags: "Auto-fade status bits",
     p0: {
-      type: "Rotation",
-      description: "Rotation (0-3, multiplied by PI/2)",
-      divisions: 4,
-      multiplier: "PI/2",
+      type: "TypeSelector",
+      description: "Gate orientation",
+      options: { 0: "0°", 1: "90°" },
       codeSample: {
         code: "if (itemPtr->parm[0] == 1)",
         fileName: "Items/Triggers2.c",
@@ -1089,8 +1112,10 @@ const terrainItemTypeParamsSource: Record<ItemType, OttoItemParamsSource> = {
   [ItemType.TurtlePlatform]: {
     flags: "Auto-fade status bits",
     p0: {
-      type: "Integer",
-      description: "Rotation (0-7, multiplied by PI2/8)",
+      type: "Rotation",
+      description: "Rotation in 45° steps",
+      divisions: 8,
+      multiplier: "PI2/8",
       codeSample: {
         code: "gNewObjectDefinition.rot = (float)itemPtr->parm[0] * (PI2/8.0f);",
         fileName: "Items/Triggers2.c",
@@ -1181,7 +1206,9 @@ const terrainItemTypeParamsSource: Record<ItemType, OttoItemParamsSource> = {
     flags: "Auto-fade status bits",
     p0: {
       type: "Integer",
-      description: "Zipline ID (0-15)",
+      description: "Zipline ID (0-14)",
+      min: 0,
+      max: 14,
       codeSample: {
         code: "newObj->ZipID = itemPtr->parm[0]; // get id#",
         fileName: "Items/ZipLine.c",
@@ -1284,8 +1311,10 @@ const terrainItemTypeParamsSource: Record<ItemType, OttoItemParamsSource> = {
   [ItemType.BubblePump]: {
     flags: "Auto-fade status bits",
     p0: {
-      type: "Integer",
-      description: "Rotation (0-3, multiplied by PI2/4)",
+      type: "Rotation",
+      description: "Rotation in 90° steps",
+      divisions: 4,
+      multiplier: "PI2/4",
       codeSample: {
         code: "float r = (float)itemPtr->parm[0] * (PI2/4.0f);",
         fileName: "Items/Traps.c",
@@ -1425,8 +1454,9 @@ const terrainItemTypeParamsSource: Record<ItemType, OttoItemParamsSource> = {
       },
     },
     p1: {
-      type: "Integer",
-      description: "Rotation (0-3, multiplied by PI/2)",
+      type: "TypeSelector",
+      description: "Gate orientation",
+      options: { 0: "0°", 1: "90°" },
       codeSample: {
         code: "if (itemPtr->parm[1] == 1)\n\t\tgNewObjectDefinition.rot = PI/2;",
         fileName: "Items/Triggers2.c",
@@ -1448,8 +1478,10 @@ const terrainItemTypeParamsSource: Record<ItemType, OttoItemParamsSource> = {
       },
     },
     p1: {
-      type: "Integer",
-      description: "Rotation (0-3, multiplied by PI2/4)",
+      type: "Rotation",
+      description: "Rotation in 90° steps",
+      divisions: 4,
+      multiplier: "PI2/4",
       codeSample: {
         code: "gNewObjectDefinition.rot = (float)itemPtr->parm[1] * (PI2/4.0f);",
         fileName: "Items/Items.c",
@@ -1545,8 +1577,10 @@ const terrainItemTypeParamsSource: Record<ItemType, OttoItemParamsSource> = {
   [ItemType.Cannon]: {
     flags: "Auto-fade status bits",
     p0: {
-      type: "Integer",
-      description: "Rotation (0-3, multiplied by PI2/4)",
+      type: "Rotation",
+      description: "Rotation in 90° steps",
+      divisions: 4,
+      multiplier: "PI2/4",
       codeSample: {
         code: "gNewObjectDefinition.rot 		= (float)itemPtr->parm[0] * (PI2 / 4.0f);",
         fileName: "Items/HumanCannonball.c",
@@ -1562,6 +1596,7 @@ const terrainItemTypeParamsSource: Record<ItemType, OttoItemParamsSource> = {
     p0: {
       type: "Integer",
       description: "Car ID within the current bumper-car area.",
+      max: 7,
       codeSample: {
         code: "id = itemPtr->parm[0];",
         fileName: "Items/BumperCar.c",
@@ -1571,6 +1606,7 @@ const terrainItemTypeParamsSource: Record<ItemType, OttoItemParamsSource> = {
     p1: {
       type: "Integer",
       description: "Area number used to group bumper cars and gates.",
+      max: 2,
       codeSample: {
         code: "area = itemPtr->parm[1];",
         fileName: "Items/BumperCar.c",
@@ -1606,8 +1642,10 @@ const terrainItemTypeParamsSource: Record<ItemType, OttoItemParamsSource> = {
       },
     },
     p1: {
-      type: "Integer",
-      description: "Rotation of the tire strip (0-3, multiplied by PI2/4)",
+      type: "Rotation",
+      description: "Rotation of the tire strip in 90° steps",
+      divisions: 4,
+      multiplier: "PI2/4",
       codeSample: {
         code: "float aim = (float)itemPtr->parm[1] * (PI2/4.0f);",
         fileName: "Items/BumperCar.c",
@@ -1622,6 +1660,7 @@ const terrainItemTypeParamsSource: Record<ItemType, OttoItemParamsSource> = {
     p0: {
       type: "Integer",
       description: "ID of the power post",
+      max: 7,
       codeSample: {
         code: "id = itemPtr->parm[0];",
         fileName: "Items/BumperCar.c",
@@ -1631,6 +1670,7 @@ const terrainItemTypeParamsSource: Record<ItemType, OttoItemParamsSource> = {
     p1: {
       type: "Integer",
       description: "Area number",
+      max: 2,
       codeSample: {
         code: "area = itemPtr->parm[1];",
         fileName: "Items/BumperCar.c",
@@ -1689,7 +1729,8 @@ const terrainItemTypeParamsSource: Record<ItemType, OttoItemParamsSource> = {
     p0: "Unused",
     p1: {
       type: "Integer",
-      description: "Rotation (0-3, multiplied by PI/2)",
+      description: "Area number used to group bumper cars and gates",
+      max: 2,
       codeSample: {
         code: "short area = itemPtr->parm[1];",
         fileName: "Items/BumperCar.c",
@@ -1702,8 +1743,10 @@ const terrainItemTypeParamsSource: Record<ItemType, OttoItemParamsSource> = {
   [ItemType.RocketSled]: {
     flags: "Auto-fade status bits",
     p0: {
-      type: "Integer",
-      description: "Rotation (0-7, multiplied by PI2/8)",
+      type: "Rotation",
+      description: "Rotation in 45° steps",
+      divisions: 8,
+      multiplier: "PI2/8",
       codeSample: {
         code: "gNewObjectDefinition.rot 		= (float)itemPtr->parm[0] * (PI2/8);",
         fileName: "Items/RocketSled.c",
@@ -2021,7 +2064,7 @@ const terrainItemTypeParamsSource: Record<ItemType, OttoItemParamsSource> = {
     flags: "Auto-fade status bits",
     p0: {
       type: "Integer",
-      description: "Number of humans",
+      description: "Number of humans (0 selects a random count from 1 to 8 during initialization)",
       codeSample: {
         code: "short numHumans = itemPtr->parm[0];",
         fileName: "Items/Humans.c",
@@ -2093,8 +2136,10 @@ const terrainItemTypeParamsSource: Record<ItemType, OttoItemParamsSource> = {
   [ItemType.BrainPort]: {
     flags: "Auto-fade status bits",
     p0: {
-      type: "Integer",
-      description: "Portal ID (0-7, also controls rotation)",
+      type: "Rotation",
+      description: "Portal ID and facing in 45° steps",
+      divisions: 8,
+      multiplier: "PI2/8",
       codeSample: {
         code: "id = itemPtr->parm[0];",
         fileName: "Enemies/Enemy_BrainBoss.c",
@@ -2111,6 +2156,44 @@ export const TerrainItemTypeParams = defineItemParams(
   "ottomatic",
   terrainItemTypeParamsSource,
 );
+
+export function getOttoItemParamForLevel(
+  type: number,
+  key: ItemParameterKey,
+  levelNum: number | undefined,
+  values?: ItemParameterValues,
+): ParamDescriptionSource | undefined {
+  if (type === ItemType.Unknown) return "Unused";
+  if (type !== ItemType.PowerupPod) return undefined;
+  const param = terrainItemTypeParamsSource[ItemType.PowerupPod][key];
+  if (key === "p1" && values && ![1, 2, 3].includes(values.p0)) return "Unused";
+  if (key === "p2" && values) {
+    if (values.p0 !== 6) return "Unused";
+    return {
+      type: "Integer",
+      description: "Linked Magnet Monster ID",
+      min: 0,
+      max: 4,
+      codeSample: {
+        code: "newObj->MagnetMonsterID = pod->PowerupParm2;",
+        fileName: "Items/Powerups.c",
+        lineNumber: 1045,
+      },
+    };
+  }
+  if (param === "Unused" || param === "Unknown" || levelNum === undefined) return undefined;
+
+  if (key === "p0" && param.type === "TypeSelector") {
+    const options = { ...param.options };
+    if (levelNum !== OttoLevelType.BlobWorld) delete options[6];
+    if (levelNum !== OttoLevelType.Jungle) delete options[7];
+    return { ...param, options };
+  }
+  if (key === "p3" && param.type === "Bit Flags" && levelNum !== OttoLevelType.Cloud) {
+    return { ...param, flags: param.flags.map((flag) => flag.index === 2 ? { ...flag, canEnable: false } : flag) };
+  }
+  return undefined;
+}
 
 //Level restriction - Return 0 if available across levels, -1 if item isn't available (wasn't implemented in game)
 export function getLevelRestriction(itemType: number): number {

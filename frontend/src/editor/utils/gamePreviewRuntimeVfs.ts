@@ -301,6 +301,27 @@ function writeTerrainToVfs(
       return false;
     }
   }
+  if (terrainDataBytes && !terrainRsrcBytes && terrainPaths.rsrcPath &&
+      (config.game === Game.NANOSAUR || config.game === Game.MIGHTY_MIKE)) {
+    // A replacement map without Meta must not inherit the bundled map's companion.
+    const path = terrainPaths.rsrcPath;
+    const exists = module.FS?.analyzePath;
+    const unlink = module.FS?.unlink ?? module.FS_unlink;
+    const present = exists ? Result.fromThrowable(() => exists(path).exists, mapErr)() : undefined;
+    if (present?.isErr()) {
+      onError(`Could not check the previous metadata companion: ${present.error}`);
+      return false;
+    }
+    if (present?.isOk() && present.value) {
+      const removed = unlink ? Result.fromThrowable(() => unlink(path), mapErr)() : err("No VFS unlink mechanism available");
+      if (removed.isErr()) {
+        onError(`Could not clear the previous metadata companion: ${removed.error}`);
+        return false;
+      }
+    } else if (present === undefined && unlink) {
+      Result.fromThrowable(() => unlink(path), mapErr)();
+    }
+  }
 
   if (terrainTextureBytes && terrainPaths.texturePath) {
     logPreviewRuntime("Injecting terrain texture bytes", {

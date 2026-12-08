@@ -53,24 +53,35 @@ const nanosaurItemTypeParamsSource: Record<ItemType, NanosaurItemParamsSource> =
   [ItemType.StartCoords]: {
     flags: "Unknown",
     p0: {
-      type: "Integer",
+      type: "Rotation",
       description: "Starting aim/rotation (0-7, where each unit = 45°)",
+      divisions: 8,
+      multiplier: "PI2/8",
       codeSample: {
         code: "gMyStartAim = gMasterItemList[i].parm[0]; // get aim 0..7",
         fileName: "src/Terrain/Terrain2.c",
         lineNumber: 178,
       },
     },
-    p1: "Unknown",
-    p2: "Unknown",
-    p3: "Unknown",
+    p1: "Unused",
+    p2: "Unused",
+    p3: "Unused",
   },
   [ItemType.PowerUp]: {
     flags: "Unknown",
     p0: {
-      type: "Integer",
+      type: "TypeSelector",
       description:
         "Power-up type (0=HeatSeek, 1=Laser, 2=TriBlast, 3=Health, 4=Shield, 5=Nuke, 6=Sonic)",
+      options: {
+        0: "HeatSeek",
+        1: "Laser",
+        2: "TriBlast",
+        3: "Health",
+        4: "Shield",
+        5: "Nuke",
+        6: "Sonic",
+      },
       codeSample: {
         code: "n = itemPtr->parm[0];\t\t\t\t\t\t\t\t// parm0 = powerup type",
         fileName: "src/Items/Triggers.c",
@@ -80,20 +91,21 @@ const nanosaurItemTypeParamsSource: Record<ItemType, NanosaurItemParamsSource> =
     p1: {
       type: "Integer",
       description: "Quantity (0 = default amount for the power-up type)",
+      defaultValue: 0,
       codeSample: {
         code: "newObj->PowerUpQuan = itemPtr->parm[1]; // remember quantity",
         fileName: "src/Items/Triggers.c",
         lineNumber: 270,
       },
     },
-    p2: "Unknown",
-    p3: "Unknown",
+    p2: "Unused",
+    p3: "Unused",
   },
   [ItemType.Enemy_Tricer]: {
     flags: "Unknown",
-    p0: "Unknown",
-    p1: "Unknown",
-    p2: "Unknown",
+    p0: "Unused",
+    p1: "Unused",
+    p2: "Unused",
     p3: {
       type: "Bit Flags",
       flags: [
@@ -111,9 +123,9 @@ const nanosaurItemTypeParamsSource: Record<ItemType, NanosaurItemParamsSource> =
   },
   [ItemType.Enemy_Rex]: {
     flags: "Unknown",
-    p0: "Unknown",
-    p1: "Unknown",
-    p2: "Unknown",
+    p0: "Unused",
+    p1: "Unused",
+    p2: "Unused",
     p3: {
       type: "Bit Flags",
       flags: [
@@ -131,9 +143,9 @@ const nanosaurItemTypeParamsSource: Record<ItemType, NanosaurItemParamsSource> =
   },
   [ItemType.LavaPatch]: {
     flags: "Unknown",
-    p0: "Unknown",
-    p1: "Unknown",
-    p2: "Unknown",
+    p0: "Unused",
+    p1: "Unused",
+    p2: "Unused",
     p3: {
       type: "Bit Flags",
       flags: [
@@ -170,16 +182,23 @@ const nanosaurItemTypeParamsSource: Record<ItemType, NanosaurItemParamsSource> =
   [ItemType.Egg]: {
     flags: "Unknown",
     p0: {
-      type: "Integer",
-          description: "Egg species type (0-NUM_EGG_SPECIES)",
-          codeSample: {
+      type: "TypeSelector",
+      description: "Egg species (0 through NUM_EGG_SPECIES - 1)",
+      options: {
+        0: "Species 1",
+        1: "Species 2",
+        2: "Species 3",
+        3: "Species 4",
+        4: "Species 5",
+      },
+      codeSample: {
         code: "gNewObjectDefinition.type = LEVEL0_MObjType_Egg1 + itemPtr->parm[0];\t",
         fileName: "src/Items/Pickups.c",
         lineNumber: 62,
       },
     },
-    p1: "Unknown",
-    p2: "Unknown",
+    p1: "Unused",
+    p2: "Unused",
     p3: {
       type: "Bit Flags",
       flags: [
@@ -197,9 +216,9 @@ const nanosaurItemTypeParamsSource: Record<ItemType, NanosaurItemParamsSource> =
   },
   [ItemType.GasVent]: {
     flags: "Unknown",
-    p0: "Unknown",
-    p1: "Unknown",
-    p2: "Unknown",
+    p0: "Unused",
+    p1: "Unused",
+    p2: "Unused",
     p3: {
       type: "Bit Flags",
       flags: [
@@ -217,9 +236,9 @@ const nanosaurItemTypeParamsSource: Record<ItemType, NanosaurItemParamsSource> =
   },
   [ItemType.Enemy_Ptera]: {
     flags: "Unknown",
-    p0: "Unknown",
-    p1: "Unknown",
-    p2: "Unknown",
+    p0: "Unused",
+    p1: "Unused",
+    p2: "Unused",
     p3: {
       type: "Bit Flags",
       flags: [
@@ -246,9 +265,9 @@ const nanosaurItemTypeParamsSource: Record<ItemType, NanosaurItemParamsSource> =
   },
   [ItemType.Enemy_Stego]: {
     flags: "Unknown",
-    p0: "Unknown",
-    p1: "Unknown",
-    p2: "Unknown",
+    p0: "Unused",
+    p1: "Unused",
+    p2: "Unused",
     p3: {
       type: "Bit Flags",
       flags: [
@@ -269,51 +288,61 @@ const nanosaurItemTypeParamsSource: Record<ItemType, NanosaurItemParamsSource> =
     p0: {
       type: "Integer",
       description: "Portal number used to associate this portal with its destination",
+      min: 0,
+      max: 7,
       codeSample: {
         code: "n = gMasterItemList[i].parm[0];										// parm0 = portal #",
         fileName: "src/Items/TimePortal.c",
         lineNumber: 69,
       },
     },
-    p1: "Unknown",
-    p2: "Unknown",
-    p3: "Unknown",
+    p1: "Unused",
+    p2: "Unused",
+    p3: "Unused",
   },
   [ItemType.Tree]: {
     flags: "Unknown",
     p0: {
-      type: "Integer",
+      type: "TypeSelector",
       description:
         "Tree type (0=Fern, 1=StickPalm, 2=Bamboo, 3=Cypress, 4=MainPalm, 5=PinePalm)",
+      options: {
+        0: "Fern",
+        1: "StickPalm",
+        2: "Bamboo",
+        3: "Cypress",
+        4: "MainPalm",
+        5: "PinePalm",
+      },
       codeSample: {
         code: "i =  itemPtr->parm[0];\t\t\t\t\t\t\t// get tree type",
         fileName: "src/Items/Items.c",
         lineNumber: 410,
       },
     },
-    p1: "Unknown",
-    p2: "Unknown",
-    p3: "Unknown",
+    p1: "Unused",
+    p2: "Unused",
+    p3: "Unused",
   },
   [ItemType.Boulder]: {
     flags: "Unknown",
-    p0: "Unknown",
-    p1: "Unknown",
-    p2: "Unknown",
-    p3: "Unknown",
+    p0: "Unused",
+    p1: "Unused",
+    p2: "Unused",
+    p3: "Unused",
   },
   [ItemType.Mushroom]: {
     flags: "Unknown",
-    p0: "Unknown",
-    p1: "Unknown",
-    p2: "Unknown",
-    p3: "Unknown",
+    p0: "Unused",
+    p1: "Unused",
+    p2: "Unused",
+    p3: "Unused",
   },
   [ItemType.Bush]: {
     flags: "Unknown",
-    p0: "Unknown",
-    p1: "Unknown",
-    p2: "Unknown",
+    p0: "Unused",
+    p1: "Unused",
+    p2: "Unused",
     p3: {
       type: "Bit Flags",
       flags: [
@@ -331,9 +360,9 @@ const nanosaurItemTypeParamsSource: Record<ItemType, NanosaurItemParamsSource> =
   },
   [ItemType.WaterPatch]: {
     flags: "Unknown",
-    p0: "Unknown",
-    p1: "Unknown",
-    p2: "Unknown",
+    p0: "Unused",
+    p1: "Unused",
+    p2: "Unused",
     p3: {
       type: "Bit Flags",
       flags: [
@@ -352,23 +381,28 @@ const nanosaurItemTypeParamsSource: Record<ItemType, NanosaurItemParamsSource> =
   [ItemType.Crystal]: {
     flags: "Unknown",
     p0: {
-      type: "Integer",
+      type: "TypeSelector",
       description: "Crystal type (0-2, different crystal variants)",
+      options: {
+        0: "Crystal 1",
+        1: "Crystal 2",
+        2: "Crystal 3",
+      },
       codeSample: {
         code: "n = itemPtr->parm[0];\t\t\t\t\t\t\t\t// parm0 = crystal type",
         fileName: "src/Items/Triggers.c",
         lineNumber: 373,
       },
     },
-    p1: "Unknown",
-    p2: "Unknown",
-    p3: "Unknown",
+    p1: "Unused",
+    p2: "Unused",
+    p3: "Unused",
   },
   [ItemType.Enemy_Spitter]: {
     flags: "Unknown",
-    p0: "Unknown",
-    p1: "Unknown",
-    p2: "Unknown",
+    p0: "Unused",
+    p1: "Unused",
+    p2: "Unused",
     p3: {
       type: "Bit Flags",
       flags: [
@@ -386,9 +420,9 @@ const nanosaurItemTypeParamsSource: Record<ItemType, NanosaurItemParamsSource> =
   },
   [ItemType.StepStone]: {
     flags: "Unknown",
-    p0: "Unknown",
-    p1: "Unknown",
-    p2: "Unknown",
+    p0: "Unused",
+    p1: "Unused",
+    p2: "Unused",
     p3: {
       type: "Bit Flags",
       flags: [
@@ -407,16 +441,16 @@ const nanosaurItemTypeParamsSource: Record<ItemType, NanosaurItemParamsSource> =
   },
   [ItemType.RollingBoulder]: {
     flags: "Unknown",
-    p0: "Unknown",
-    p1: "Unknown",
-    p2: "Unknown",
-    p3: "Unknown",
+    p0: "Unused",
+    p1: "Unused",
+    p2: "Unused",
+    p3: "Unused",
   },
   [ItemType.SporePod]: {
     flags: "Unknown",
     p0: "Unused",
-    p1: "Unknown",
-    p2: "Unknown",
+    p1: "Unused",
+    p2: "Unused",
     p3: "Unused",
   },
 };

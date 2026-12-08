@@ -3,11 +3,11 @@ import { useMemo } from "react";
 import { useAtom, useAtomValue } from "jotai";
 import { Updater } from "use-immer";
 import { SplineData, SplineItem } from "@/python/structSpecs/LevelTypes";
-import { TerrainItemTypeParams } from "../../../data/items/ottoItemType";
+import { getSplineParameterDefinitions } from "@/data/items/itemParameterDefinitions";
 import { ParamTooltip } from "../items/ParamTooltip";
-import { getParamTooltip } from "../items/getParamTooltip";
-import type { FlagDescription } from "../../../data/items/itemParams";
-import { parseU8 } from "../../../utils/numberParsers";
+import { getParamLabel, getParamTooltip } from "../items/itemMenuState";
+import { ParameterField } from "../items/ParameterField";
+import { itemParameterKeys } from "@/data/items/itemParameterValues";
 import {
   SelectedSpline,
   SelectedSplineItem,
@@ -23,7 +23,6 @@ import {
 } from "@/components/ui/select";
 import { getSplineItemTypes } from "@/data/splines/getSplineItemTypes";
 import { Globals } from "@/data/globals/globals";
-import { getGameKeyFromName } from "@/validation/gameRepositories";
 import { getSplineItemName } from "@/data/splines/getSplineItemNames";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
@@ -62,7 +61,6 @@ export function EditSplineItemMenu({
   const levelNum = useAtomValue(LevelNumber);
   const safeSplineItemTypes = useAtomValue(SafeSplineItemTypes);
   const [filterToSafe, setFilterToSafe] = useAtom(FilterToSafeSplineItems);
-  const citationGame = getGameKeyFromName(globals.GAME_NAME);
 
   const allSplineItemValues = useMemo(() => {
     const result = getSplineItemTypes(globals);
@@ -103,8 +101,7 @@ export function EditSplineItemMenu({
   const currentSplineItemData = splineItemData[selectedSplineItem];
   if (!currentSplineItemData) return null;
   if (selectedSpline === undefined) return null;
-  const currentSplineItemParams =
-    TerrainItemTypeParams[currentSplineItemData.type];
+  const currentSplineItemParams = getSplineParameterDefinitions(globals.GAME_TYPE, currentSplineItemData.type);
 
   return (
     <>
@@ -120,6 +117,7 @@ export function EditSplineItemMenu({
                 selectedSpline,
                 selectedSplineItem,
                 newItemType,
+                globals,
               );
             });
           }}
@@ -172,8 +170,7 @@ export function EditSplineItemMenu({
       </div>
 
       <div className="grid grid-cols-2 gap-2">
-        {([0, 1, 2, 3] as const).map((i) => {
-          const paramKey = `p${i}` as const;
+        {itemParameterKeys.map((paramKey, i) => {
           const param = currentSplineItemParams?.[paramKey] ?? "Unknown";
           const value = currentSplineItemData[paramKey];
           const setValue = (v: number) => {
@@ -184,78 +181,28 @@ export function EditSplineItemMenu({
                 selectedSplineItem,
                 paramKey,
                 v,
+                globals,
               );
             });
           };
-          const flags =
-            param &&
-            typeof param !== "string" &&
-            param.type === "Bit Flags" &&
-            Array.isArray(param.flags)
-              ? param.flags
-              : [];
           return (
             <div
               key={paramKey}
               className="flex flex-col gap-2 rounded border border-gray-700 bg-gray-900/30 p-2"
             >
               <ParamTooltip
-                label={<span>{`Parameter ${i}`}</span>}
+                label={<span>{getParamLabel(i, param)}</span>}
                 tooltip={getParamTooltip(param)}
-                codeSample={
-                  typeof param === "string" || !param || param.type !== "Integer"
-                    ? undefined
-                    : {
-                        code: param.defaultCitation.code,
-                        fileName: param.defaultCitation.fileName,
-                        lineNumber: param.defaultCitation.lineNumber,
-                        endLineNumber: param.defaultCitation.endLineNumber,
-                      }
-                }
-                citationGame={citationGame ?? undefined}
+                defaultCitation={typeof param === "string" ? undefined : param.defaultCitation}
+                additionalCitations={typeof param === "string" ? undefined : param.additionalCitations}
               />
-              <Input
-                type="number"
-                value={value.toString()}
-                onChange={(e) => setValue(parseU8(e.target.value))}
+              <ParameterField
+                key={`${selectedSpline}:${selectedSplineItem}:${currentSplineItemData.type}:${paramKey}`}
+                paramIndex={i}
+                param={param}
+                value={value}
+                onValueChange={setValue}
               />
-              {flags.length > 0 && (
-                <div className="flex flex-wrap gap-2 border-t border-gray-700 pt-2">
-                  {flags.map((flag: FlagDescription) => {
-                    const checked = (value & (1 << flag.index)) !== 0;
-                    return (
-                      <label
-                        key={flag.index}
-                        className="inline-flex items-center gap-1"
-                      >
-                        <Checkbox
-                          className="font-bold"
-                          checked={checked}
-                          onCheckedChange={(checked) => {
-                            setSplineData((splineData) => {
-                              if (
-                                selectedSpline === undefined ||
-                                selectedSplineItem === undefined
-                              )
-                                return;
-                              const mask = 1 << flag.index;
-                              const splineItems =
-                                splineData.SpIt[
-                                  SPLINE_KEY_BASE + selectedSpline
-                                ]?.obj;
-                              const item = splineItems?.[selectedSplineItem];
-                              if (!item) return;
-                              if (checked) item[paramKey] |= mask;
-                              else item[paramKey] &= ~mask;
-                            });
-                          }}
-                        />
-                        <span>{flag.description}</span>
-                      </label>
-                    );
-                  })}
-                </div>
-              )}
             </div>
           );
         })}
@@ -278,6 +225,7 @@ export function EditSplineItemMenu({
         />
       </div>
       <ItemStateFlags
+        game={globals.GAME_TYPE}
         description={currentSplineItemParams?.flags ?? "Unknown"}
         value={currentSplineItemData.flags}
         onChange={(value) => {

@@ -1,4 +1,5 @@
 import { Checkbox } from "@/components/ui/checkbox";
+import { Game } from "@/data/globals/globals";
 
 interface ItemStateFlag {
   readonly mask: number;
@@ -14,27 +15,40 @@ function getFlagLabel(description: string, name: string): string | null {
   return description.slice(valueStart, valueEnd < 0 ? undefined : valueEnd).trim();
 }
 
-export function getEditableItemStateFlags(description: string): ItemStateFlag[] {
-  return [
-    { name: "ITEM_FLAGS_USER1", mask: 1 << 0 },
-    { name: "ITEM_FLAGS_USER2", mask: 1 << 1 },
-    { name: "ITEM_FLAGS_USER3", mask: 1 << 2 },
-  ].flatMap(({ name, mask }) => {
-    const label = getFlagLabel(description, name);
-    return label ? [{ mask, label }] : [];
+const userFlagMasks: Record<Game, readonly number[]> = {
+  [Game.OTTO_MATIC]: [2, 4],
+  [Game.BUGDOM]: [2, 2],
+  [Game.BUGDOM_2]: [2, 4, 8],
+  [Game.NANOSAUR]: [],
+  [Game.NANOSAUR_2]: [2, 4, 8],
+  [Game.CRO_MAG]: [2, 2],
+  [Game.BILLY_FRONTIER]: [2, 4, 8],
+  [Game.MIGHTY_MIKE]: [],
+};
+
+export function getEditableItemStateFlags(game: Game, description: string): ItemStateFlag[] {
+  const labelsByMask = new Map<number, string>();
+  userFlagMasks[game].forEach((mask, index) => {
+    const label = getFlagLabel(description, `ITEM_FLAGS_USER${index + 1}`);
+    if (!label) return;
+    const previous = labelsByMask.get(mask);
+    labelsByMask.set(mask, previous ? `${previous} / ${label}` : label);
   });
+  return Array.from(labelsByMask, ([mask, label]) => ({ mask, label }));
 }
 
 export function ItemStateFlags({
   description,
+  game,
   value,
   onChange,
 }: {
   readonly description: string;
+  readonly game: Game;
   readonly value: number;
   readonly onChange: (value: number) => void;
 }) {
-  const flags = getEditableItemStateFlags(description);
+  const flags = getEditableItemStateFlags(game, description);
   if (flags.length === 0) return null;
 
   return (

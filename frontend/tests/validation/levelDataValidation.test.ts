@@ -56,28 +56,28 @@ const gameConfigs: GameTestConfig[] = [
     specs: bugdom2Specs,
     validator: validateBugdom2Level,
     terrainDir: "public/assets/bugdom2/terrain",
-    sampleFile: "Garden.ter.rsrc",
+    sampleFile: "Level1_Garden.ter.rsrc",
   },
   {
     name: "Nanosaur 2",
     specs: nanosaur2Specs,
     validator: validateNanosaur2Level,
     terrainDir: "public/assets/nanosaur2/terrain",
-    sampleFile: "Jungle.ter.rsrc",
+    sampleFile: "level1.ter.rsrc",
   },
   {
     name: "Cro-Mag Rally",
     specs: croMagSpecs,
     validator: validateCroMagLevel,
     terrainDir: "public/assets/croMag/terrain",
-    sampleFile: "Race1.ter.rsrc",
+    sampleFile: "StoneAge_Desert.ter.rsrc",
   },
   {
     name: "Billy Frontier",
     specs: billyFrontierSpecs,
     validator: validateBillyFrontierLevel,
     terrainDir: "public/assets/billyFrontier/terrain",
-    sampleFile: "Duel1.ter.rsrc",
+    sampleFile: "town_duel.ter.rsrc",
   },
 ];
 
@@ -88,18 +88,10 @@ describe("Level Data Validation", () => {
       const fileExists = existsSync(filePath);
 
       it(`should have sample file: ${config.sampleFile}`, () => {
-        if (!fileExists) {
-          console.warn(
-            `Skipping ${config.name} validation test - sample file not found: ${filePath}`
-          );
-          return;
-        }
-        expect(fileExists).toBe(true);
+        expect(fileExists, filePath).toBe(true);
       });
 
       it("should parse and validate level data", async () => {
-        if (!fileExists) return;
-
         const originalData = readFileSync(filePath);
 
         // Parse with game specs
