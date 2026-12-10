@@ -33,7 +33,6 @@ import {
   getParamTooltip,
   getSelectedItem,
   getSelectedItemParams,
-  updateSelectedItemBitFlag,
   updateSelectedItemParam,
   updateSelectedItemPosition,
   updateSelectedItemType,
@@ -44,6 +43,7 @@ import { CustomObjectItemPicker } from "./CustomObjectItemPicker";
 import { CustomObjectToPlaceAtom, SelectedCustomPlacementAtom } from "../scripts/scriptPlacementSelectionState";
 import { ItemStateFlags } from "./ItemStateFlags";
 import { ParameterField } from "./ParameterField";
+import { canPlaceTerrainItem } from "@/data/items/itemParameterDefinitions";
 import { MapSelection } from "../shared/MapSelection";
 import { getItemLevelSupportLabel } from "@/data/items/itemLevelSupport";
 import { itemParameterFields } from "./itemParameterFields";
@@ -72,6 +72,7 @@ export const ItemMenu = memo(function ItemMenu({
   const selectedItemParams = getSelectedItemParams(
     globals,
     selectedItemData?.type,
+    { levelNum, values: selectedItemData ?? undefined },
   );
 
   const allItemValues = useMemo(() => getAllItemValues(globals), [globals]);
@@ -85,10 +86,10 @@ export const ItemMenu = memo(function ItemMenu({
     (e: string) => {
       const newItemType = parseInt(e);
       setItemData((draft) => {
-        updateSelectedItemType(draft, selectedItem, newItemType);
+        updateSelectedItemType(draft, selectedItem, newItemType, globals, { levelNum });
       });
     },
-    [selectedItem, setItemData],
+    [globals, levelNum, selectedItem, setItemData],
   );
 
   const handleDeleteItem = useCallback(() => {
@@ -162,6 +163,7 @@ export const ItemMenu = memo(function ItemMenu({
                   key={key}
                   className="text-white"
                   value={key.toString()}
+                  disabled={!canPlaceTerrainItem(globals.GAME_TYPE, key, { levelNum })}
                 >
                   <ItemThumbnail
                     game={globals.GAME_TYPE}
@@ -182,6 +184,7 @@ export const ItemMenu = memo(function ItemMenu({
           </Select>
 
           <ItemStateFlags
+            game={globals.GAME_TYPE}
             description={selectedItemParams?.flags ?? "Unknown"}
             value={selectedItemData.flags}
             onChange={(value) => {
@@ -217,7 +220,7 @@ export const ItemMenu = memo(function ItemMenu({
               const value = selectedItemData[paramKey];
               const setValue = (v: number) => {
                 setItemData((draft) => {
-                  updateSelectedItemParam(draft, selectedItem, paramKey, v);
+                  updateSelectedItemParam(draft, selectedItem, paramKey, v, globals, { levelNum });
                 });
               };
               return (
@@ -240,21 +243,11 @@ export const ItemMenu = memo(function ItemMenu({
                     }
                   />
                   <ParameterField
+                    key={`${selectedItem}:${selectedItemData.type}:${paramKey}`}
                     paramIndex={i}
                     param={param}
                     value={value}
                     onValueChange={setValue}
-                    onFlagChange={(flag, checked) => {
-                      setItemData((draft) => {
-                        updateSelectedItemBitFlag(
-                          draft,
-                          selectedItem,
-                          paramKey,
-                          flag,
-                          checked,
-                        );
-                      });
-                    }}
                   />
                 </div>
               );

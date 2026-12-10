@@ -121,7 +121,7 @@ export function queryScriptingStatus(
   };
 }
 
-function parseLifecycleTraceJSON(raw: unknown): Result<PangeaScriptLifecycleTrace, string> {
+export function parseLifecycleTraceJSON(raw: unknown): Result<PangeaScriptLifecycleTrace, string> {
   const rawText = z.string().safeParse(raw);
   if (!rawText.success) return err("Lifecycle trace export was not text");
 

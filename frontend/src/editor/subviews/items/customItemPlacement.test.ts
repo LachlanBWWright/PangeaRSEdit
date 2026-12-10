@@ -21,7 +21,7 @@ describe.each(games)("$GAME_NAME shared native/custom placement", (globals) => {
     if (blank.isErr()) return;
     const items = blank.value.itemData;
     const count = items.Itms[1000].obj.length;
-    addPlacedItem(items, 37, 91, 3);
+    addPlacedItem(items, 37, 91, 3, globals.GAME_TYPE);
     expect(items.Itms[1000].obj[count]).toEqual({ x: 37, z: 91, type: 3, flags: 0, p0: 0, p1: 0, p2: 0, p3: 0 });
     const context = createScriptWorkspaceContext(globals, 0);
     expect(placementWorldPosition(context.gameId, { x: globals.TILE_SIZE, y: 42, z: globals.TILE_SIZE * 2 }))

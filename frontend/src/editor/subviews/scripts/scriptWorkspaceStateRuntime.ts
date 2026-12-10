@@ -15,6 +15,7 @@ import {
 } from "./scriptPackageValidator";
 import { SCRIPT_CONTRACT_VERSION } from "./scriptContract";
 import { resolveDesktopProjectAssets } from "@/platform/desktop/projectScriptAssets";
+import { runtimeLevelNumber } from "./scriptRuntimeLevelNumber";
 import {
   validateScriptPackageAssetsAsync,
   validateScriptWorkspaceAssets,
@@ -2140,6 +2141,14 @@ export function removeBindingById(
   return removeScriptSourceFile(nextState, binding.sourceFilePath);
 }
 
+function uniqueObjectSourcePath(state: ScriptWorkspaceState, sourceStem: string): string {
+  const firstPath = `${sourceStem}.lua`;
+  if (!state.sourceFiles[firstPath]) return firstPath;
+  const suffix = Array.from({ length: Object.keys(state.sourceFiles).length + 1 }, (_, index) => index + 2)
+    .find((candidate) => !state.sourceFiles[`${sourceStem}-${String(candidate)}.lua`]);
+  return `${sourceStem}-${String(suffix ?? 2)}.lua`;
+}
+
 export function createCustomObjectFromBehavior(
   state: ScriptWorkspaceState,
   behaviorId: string,
@@ -2155,13 +2164,14 @@ export function createCustomObjectFromBehavior(
     /-([a-z])/g,
     (_, letter: string) => letter.toUpperCase(),
   );
-  const sourcePath = `Data/Scripts/src/objects/${slugify(objectId)}.lua`;
-  const sourceContent = materializeCustomObjectSourceTemplate(
-    behavior.template,
-    exportName,
-  );
   const existingObject = state.customObjects.find(
     (candidate) => candidate.id === objectId,
+  );
+  const sourcePath = existingObject?.sourceFilePath
+    ?? uniqueObjectSourcePath(state, `Data/Scripts/src/objects/${slugify(objectId)}`);
+  const sourceContent = materializeCustomObjectSourceTemplate(
+    state.sourceFiles[behavior.sourceFilePath]?.content ?? behavior.template,
+    exportName,
   );
   const nextState = upsertScriptSourceFile(
     state,
@@ -2449,8 +2459,10 @@ function buildRuntimeLevelsJson(
 ): z.infer<typeof runtimeLevelsSchema> {
   type RuntimeLevelConfig = z.infer<typeof runtimeLevelConfigSchema>;
   const levelEntries: [string, RuntimeLevelConfig][] = Object.entries(state.levels).flatMap(([levelKey, levelState]) => {
-    const levelNumber = levelKey === "current" ? state.context.levelNumber : Number(levelKey);
-    if (levelNumber === null || !Number.isInteger(levelNumber) || levelNumber < 0) {
+    const editorLevelNumber = levelKey === "current" ? state.context.levelNumber : Number(levelKey);
+    if (editorLevelNumber === null) return [];
+    const levelNumber = runtimeLevelNumber(state.context.gameId, editorLevelNumber);
+    if (!Number.isInteger(levelNumber) || levelNumber < 0) {
       return [];
     }
     return [[String(levelNumber), {

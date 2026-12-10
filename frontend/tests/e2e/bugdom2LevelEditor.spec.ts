@@ -2,7 +2,14 @@ import { expect, test, type Locator, type Page } from "@playwright/test";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { runScriptPackageRoundTrip } from "./scriptPackageRoundTrip";
-import { openScriptWorkspace, loadScriptSampleFromUI, buildScriptWorkspaceFromUI, createScriptObjectFromUI } from "./scriptWorkspaceTestHelpers";
+import { openScriptObjectAuthoringGame, runScriptObjectAuthoringRoundTrip } from "./scriptObjectAuthoringRoundTrip";
+import {
+  buildScriptWorkspaceFromUI,
+  createScriptObjectFromUI,
+  loadScriptSampleFromUI,
+  openScriptWorkspace,
+  reloadPreviewWithMouse,
+} from "./scriptWorkspaceTestHelpers";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -46,6 +53,12 @@ test("exports, reopens, and recompiles a Bugdom 2 script package", async ({ page
   await runScriptPackageRoundTrip(page, bugdom2Card(page), [levelPath, texturePath]);
 });
 
+test("creates, places, edits, and reopens a Bugdom 2 scripted object using the object card", async ({ page }) => {
+  test.setTimeout(90_000);
+  await openScriptObjectAuthoringGame(page, "Bugdom 2");
+  await runScriptObjectAuthoringRoundTrip(page, bugdom2Card(page), [levelPath, texturePath], "Bugdom 2 Test Object");
+});
+
 test("uses the production Bugdom 2 Scripts workspace through preview launch", async ({
   page,
 }) => {
@@ -80,7 +93,7 @@ test("uses the production Bugdom 2 Scripts workspace through preview launch", as
     .click();
   const previewDialog = page.getByRole("dialog").last();
   await expect(
-    previewDialog.getByRole("heading", { name: /Preview in Bugdom 2/i }),
+    previewDialog.getByRole("heading", { name: /Preview in Bugdom 2.*Doghouse/i }),
   ).toBeVisible({ timeout: 30_000 });
   await previewDialog
     .getByRole("button", { name: "Launch Game", exact: true })
@@ -95,7 +108,7 @@ test("uses the production Bugdom 2 Scripts workspace through preview launch", as
     timeout: 30_000,
   });
   await expect(previewDialog.getByText("LOADED", { exact: true })).toHaveCount(2);
-  await previewDialog.getByRole("button", { name: "Reload Game", exact: true }).click();
+  await reloadPreviewWithMouse(page, previewDialog);
   await expect(previewDialog.getByText("ACTIVE", { exact: true })).toBeVisible({ timeout: 30_000 });
   await expect(previewDialog.getByText("LOADED", { exact: true })).toHaveCount(2);
 });

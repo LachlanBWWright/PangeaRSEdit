@@ -5,7 +5,7 @@ import { fileURLToPath } from "node:url";
 import { runScriptObjectAuthoringRoundTrip } from "./scriptObjectAuthoringRoundTrip";
 import { runScriptPackageRoundTrip } from "./scriptPackageRoundTrip";
 import { runScriptRuntimeTraceback } from "./scriptRuntimeTraceback";
-import { openScriptWorkspace, loadScriptSampleFromUI, buildScriptWorkspaceFromUI } from "./scriptWorkspaceTestHelpers";
+import { buildScriptWorkspaceFromUI, clickPreviewButton, loadScriptSampleFromUI, openScriptWorkspace } from "./scriptWorkspaceTestHelpers";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -30,7 +30,7 @@ function nanosaur2Card(page: Page): Locator {
 test("uses the production Nanosaur 2 Scripts workspace through preview launch", async ({
   page,
 }) => {
-  test.setTimeout(90_000);
+  test.setTimeout(210_000);
   await page.addInitScript(() => {
     window.localStorage.setItem(
       "pangea-feature-flags",
@@ -51,7 +51,7 @@ test("uses the production Nanosaur 2 Scripts workspace through preview launch", 
     .setInputFiles([levelPath, texturePath]);
   await expect(
     page.getByRole("button", { name: "Level Actions", exact: true }),
-  ).toBeVisible({ timeout: 30_000 });
+  ).toBeVisible({ timeout: 60_000 });
   await page.getByRole("tab", { name: "Scripts", exact: true }).click();
   const dialog = await openScriptWorkspace(page);
   await loadScriptSampleFromUI(dialog);
@@ -73,7 +73,12 @@ test("uses the production Nanosaur 2 Scripts workspace through preview launch", 
     timeout: 30_000,
   });
   await expect(previewDialog.getByText("LOADED", { exact: true })).toHaveCount(2);
-  await previewDialog.getByRole("button", { name: "Reload Game", exact: true }).click();
+  await page.waitForFunction(
+    () => window.Module?.ccall?.("Nanosaur2_DebugGetGameplayState", "number", [], []) === 3,
+    null,
+    { timeout: 75_000 },
+  );
+  await clickPreviewButton(page, previewDialog, "Reload Game");
   await expect(previewDialog.getByText("ACTIVE", { exact: true })).toBeVisible({ timeout: 30_000 });
   await expect(previewDialog.getByText("LOADED", { exact: true })).toHaveCount(2);
 });

@@ -41,7 +41,7 @@ import { HoverTagOverlayLayer } from "../subviews/shared/HoverTagOverlayLayer";
 import { PendingCreationOverlay } from "../subviews/shared/PendingCreationOverlay";
 import { View } from "../viewEnum";
 import { CustomScriptPlacements } from "../subviews/CustomScriptPlacements";
-import { Globals } from "@/data/globals/globals";
+import { Game, Globals } from "@/data/globals/globals";
 import {
   MapResizeEdgeControls,
   type MapResizeDirection,
@@ -177,7 +177,7 @@ export function OttoMaticKonvaView({
       const pos = nativeStageRef?.getRelativePointerPosition();
       if (!pos) return;
       setItemDataNotNull((itemData) => {
-        addPlacedItem(itemData, Math.round(pos.x), Math.round(pos.y), clickToAddItem);
+        addPlacedItem(itemData, Math.round(pos.x), Math.round(pos.y), clickToAddItem, Game.OTTO_MATIC);
       });
     },
     [

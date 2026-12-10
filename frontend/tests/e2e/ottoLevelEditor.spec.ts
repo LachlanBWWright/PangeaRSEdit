@@ -3,6 +3,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { runScriptPackageRoundTrip } from "./scriptPackageRoundTrip";
 import { openScriptWorkspace, loadScriptSampleFromUI, buildScriptWorkspaceFromUI, createScriptObjectFromUI } from "./scriptWorkspaceTestHelpers";
+import { openScriptObjectAuthoringGame, runScriptObjectAuthoringRoundTrip } from "./scriptObjectAuthoringRoundTrip";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -36,6 +37,12 @@ test("exports, reopens, and recompiles an Otto Matic script package", async ({ p
   await page.goto("/");
   await expect(page.getByRole("heading", { name: "Otto Matic", exact: true })).toBeVisible({ timeout: 30_000 });
   await runScriptPackageRoundTrip(page, ottoCard(page), [earthFarmLevelPath, earthFarmTexturePath]);
+});
+
+test("creates, places, edits, and reopens an Otto Matic scripted object", async ({ page }) => {
+  test.setTimeout(90_000);
+  await openScriptObjectAuthoringGame(page, "Otto Matic");
+  await runScriptObjectAuthoringRoundTrip(page, ottoCard(page), [earthFarmLevelPath, earthFarmTexturePath], "Otto Matic Test Object");
 });
 
 test("uses the production Otto Scripts workspace through preview launch", async ({

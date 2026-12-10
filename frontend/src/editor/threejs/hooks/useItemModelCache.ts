@@ -22,6 +22,7 @@ interface UseItemModelCacheReturn {
     levelNum?: number,
     kind?: ItemModelKind,
     flags?: number,
+    cacheKeyOverride?: string,
   ) => Promise<Group | null>;
   isLoading: (itemType: number, params?: ItemModelParams, levelNum?: number, kind?: ItemModelKind) => boolean;
   hasError: (itemType: number, params?: ItemModelParams, levelNum?: number, kind?: ItemModelKind) => boolean;
@@ -41,8 +42,9 @@ export function useItemModelCache(game: Game): UseItemModelCacheReturn {
     levelNum?: number,
     kind: ItemModelKind = "terrainItem",
     flags?: number,
+    cacheKeyOverride?: string,
   ): Promise<Group | null> => {
-    const cacheKey = getItemModelCacheKey(game, itemType, params, levelNum, kind, flags);
+    const cacheKey = cacheKeyOverride ?? getItemModelCacheKey(game, itemType, params, levelNum, kind, flags);
     if (!session.active) return null;
     const generation = session.generation;
     const cached = session.models.get(cacheKey);

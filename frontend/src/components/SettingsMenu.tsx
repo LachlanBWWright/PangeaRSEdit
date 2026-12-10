@@ -3,8 +3,10 @@ import {
   Bug,
   ClipboardList,
   Database,
+  FileSearch,
   FlaskConical,
   Network,
+  Scan,
   Settings,
   ShieldCheck,
   WandSparkles,
@@ -56,6 +58,22 @@ export function SettingsMenu() {
           </p>
         </DropdownMenuLabel>
         <DropdownMenuSeparator className="bg-slate-700" />
+        {import.meta.env.DEV && <DropdownMenuCheckboxItem
+          checked={featureFlags.importAnyType}
+          onCheckedChange={(importAnyType) =>
+            saveFeatureFlags({ ...featureFlags, importAnyType })
+          }
+          onSelect={(event) => event.preventDefault()}
+          className="items-start py-2 focus:bg-slate-700/60"
+        >
+          <FileSearch className="mr-3 mt-0.5 h-4 w-4 shrink-0 text-cyan-300" />
+          <span>
+            <span className="block font-medium">Import any type</span>
+            <span className="mt-0.5 block text-xs leading-4 text-slate-400">
+              Show a file picker with a manual parser selection.
+            </span>
+          </span>
+        </DropdownMenuCheckboxItem>}
         <DropdownMenuCheckboxItem
           checked={featureFlags.levelValidation}
           onCheckedChange={(levelValidation) =>
@@ -144,6 +162,22 @@ export function SettingsMenu() {
             <span className="block font-medium">Show item model preview</span>
             <span className="mt-0.5 block text-xs leading-4 text-slate-400">
               Show the experimental terrain and spline item mapping preview.
+            </span>
+          </span>
+        </DropdownMenuCheckboxItem>
+        <DropdownMenuCheckboxItem
+          checked={featureFlags.itemModelFootprints}
+          onCheckedChange={(itemModelFootprints) =>
+            saveFeatureFlags({ ...featureFlags, itemModelFootprints })
+          }
+          onSelect={(event) => event.preventDefault()}
+          className="items-start py-2 focus:bg-slate-700/60"
+        >
+          <Scan className="mr-3 mt-0.5 h-4 w-4 shrink-0 text-cyan-300" />
+          <span>
+            <span className="block font-medium">2D item model footprints</span>
+            <span className="mt-0.5 block text-xs leading-4 text-slate-400">
+              Size and position item markers using their model bounds.
             </span>
           </span>
         </DropdownMenuCheckboxItem>

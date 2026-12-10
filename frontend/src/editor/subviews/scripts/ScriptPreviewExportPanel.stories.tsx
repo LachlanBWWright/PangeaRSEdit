@@ -41,6 +41,9 @@ export const ExtendedWorkspace: Story = {
   },
   play: async ({ canvasElement, args }) => {
     const canvas = within(canvasElement);
+    const actions = canvas.getAllByRole("button");
+    expect(actions[0]).toHaveAccessibleName("Preview with Scripts");
+    expect(actions[2]).toHaveAccessibleName("Compile Bundle");
     await userEvent.click(
       canvas.getByRole("button", { name: "Test with scripts" }),
     );

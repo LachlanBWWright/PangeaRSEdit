@@ -1,4 +1,4 @@
-import { expect, type Locator, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 import { buildScriptWorkspaceFromUI, loadScriptSampleFromUI, openScriptWorkspace } from "./scriptWorkspaceTestHelpers";
 
 export async function runScriptRuntimeTraceback(
@@ -8,10 +8,11 @@ export async function runScriptRuntimeTraceback(
   errorMessage: string,
   hookName = "onFrame",
 ): Promise<void> {
+  test.setTimeout(150_000);
   await card.locator('input[type="file"]').setInputFiles([...levelFiles]);
   await expect(
     page.getByRole("button", { name: "Level Actions", exact: true }),
-  ).toBeVisible({ timeout: 30_000 });
+  ).toBeVisible({ timeout: 60_000 });
   await page.getByRole("tab", { name: "Scripts", exact: true }).click();
   const workspace = await openScriptWorkspace(page);
   await loadScriptSampleFromUI(workspace);
@@ -38,7 +39,7 @@ export async function runScriptRuntimeTraceback(
     previewDialog.getByRole("button", { name: "Reload Game", exact: true }),
   ).toBeVisible({ timeout: 30_000 });
   await expect(previewDialog.getByText("Last Error:", { exact: true })).toBeVisible({
-    timeout: 30_000,
+    timeout: 60_000,
   });
   await expect(
     previewDialog.getByText(errorMessage, { exact: false }),

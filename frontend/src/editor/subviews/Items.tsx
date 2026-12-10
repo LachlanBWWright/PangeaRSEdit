@@ -12,6 +12,11 @@ import { itemFilterStateAtom } from "@/data/items/itemFilterAtoms";
 import { isItemVisible } from "@/data/items/itemFilterUtils";
 import { ActiveHoverTag } from "@/data/globals/hoverTagAtom";
 import { SelectedItem } from "@/data/items/itemAtoms";
+import { Game, Globals } from "@/data/globals/globals";
+import { LevelNumber } from "@/data/globals/levelNumber";
+import { useFeatureFlags } from "@/config/useFeatureFlags";
+import { useItemModelFootprints } from "./items/useItemModelFootprints";
+import { getMetadataResource } from "./metadata/metadataResource";
 
 export const Items = memo(
   ({
@@ -28,6 +33,15 @@ export const Items = memo(
     const filterState = useAtomValue(itemFilterStateAtom);
     const setActiveHoverTag = useSetAtom(ActiveHoverTag);
     const selectedItem = useAtomValue(SelectedItem);
+    const globals = useAtomValue(Globals);
+    const levelNum = useAtomValue(LevelNumber);
+    const { itemModelFootprints, levelMetadata } = useFeatureFlags();
+    const footprintMetadata = useMemo(
+      () => itemModelFootprints && levelMetadata && globals.GAME_TYPE === Game.BUGDOM_2
+        ? getMetadataResource(terrainData, globals.GAME_TYPE)?.properties
+        : undefined,
+      [globals.GAME_TYPE, itemModelFootprints, levelMetadata, terrainData],
+    );
 
     // Clear the hover tag when this layer unmounts (e.g. view switch).
     useEffect(() => {
@@ -50,6 +64,15 @@ export const Items = memo(
       return indices;
     }, [itemData.Itms, filterState]);
 
+    const footprints = useItemModelFootprints(
+      itemModelFootprints,
+      itemData.Itms?.[1000]?.obj,
+      visibleItemIndices,
+      globals,
+      levelNum,
+      footprintMetadata,
+    );
+
     if (!itemData.Itms) return <></>;
 
     return (
@@ -64,6 +87,8 @@ export const Items = memo(
             setItemData={setItemData}
             itemIdx={itemIdx}
             selected={selectedItem === itemIdx}
+            anchorAtItem={itemModelFootprints}
+            footprint={footprints.get(itemIdx)}
             onHoverChange={setActiveHoverTag}
           />
         ))}

@@ -187,6 +187,11 @@ function readPublicFixture(relativePath: string): Uint8Array {
   );
 }
 
+function expectVfsBytes(files: ReadonlyMap<string, Uint8Array>, path: string, expected: Uint8Array) {
+  const actual = files.get(path);
+  expect(actual && Buffer.from(actual).equals(Buffer.from(expected)), path).toBe(true);
+}
+
 function createVfsModule() {
   const files = new Map<string, Uint8Array>();
   const directories = new Set<string>();
@@ -513,6 +518,7 @@ describe("game preview runtime loader", () => {
       module.FS = { writeFile: () => undefined };
       module.ccall = createCcallAdapter(ccall, 0, true);
       module.onRuntimeInitialized?.();
+      module.cancelStartupTasks?.();
 
       expect(ccall).toHaveBeenCalledWith(
         "PangeaScript_SetStartupScript",
@@ -714,17 +720,17 @@ describe("game preview runtime loader", () => {
 
       expect(onError).not.toHaveBeenCalled();
       if (terrainDataBytes) {
-        expect(files.get(terrainPaths.dataPath)).toEqual(terrainDataBytes);
+        expectVfsBytes(files, terrainPaths.dataPath, terrainDataBytes);
       }
       if (terrainRsrcBytes && terrainPaths.rsrcPath) {
-        expect(files.get(terrainPaths.rsrcPath)).toEqual(terrainRsrcBytes);
+        expectVfsBytes(files, terrainPaths.rsrcPath, terrainRsrcBytes);
       }
       if (terrainTextureBytes && terrainPaths.texturePath) {
-        expect(files.get(terrainPaths.texturePath)).toEqual(terrainTextureBytes);
+        expectVfsBytes(files, terrainPaths.texturePath, terrainTextureBytes);
       }
       expect(files.get("Data/Scripts/dist/main.lua")).toEqual(scriptBytes);
       for (const asset of customAssetFiles) {
-        expect(files.get(asset.path)).toEqual(asset.data);
+        expectVfsBytes(files, asset.path, asset.data);
       }
     },
   );
@@ -760,6 +766,7 @@ describe("game preview runtime loader", () => {
     previewModule.ccall = createCcallAdapter(ccall, 0);
 
     previewModule.onRuntimeInitialized?.();
+    previewModule.cancelStartupTasks?.();
 
     expect(files.get("/Data/Scripts/dist/main.lua")).toEqual(scriptBytes);
     expect(files.get("Data/Scripts/assets/models/converted.bg3d")).toEqual(
@@ -969,6 +976,43 @@ describe("game preview runtime loader", () => {
     expect(window.setTimeout).toBe(hostSetTimeout);
     vi.useRealTimers();
     vi.unstubAllGlobals();
+  });
+
+  it("cancels scripting retries before the native quit grace period", async () => {
+    vi.useFakeTimers();
+    const module = createPreviewModule({
+      config: GAME_PORT_CONFIGS[Game.CRO_MAG],
+      levelNumber: 0,
+      currentLevelInfo: undefined,
+      canvas: document.createElement("canvas"),
+      assetBaseUrl: "https://example.com/",
+      cacheBustToken: "stop-retry",
+      terrainDataBytes: null,
+      terrainRsrcBytes: null,
+      terrainTextureBytes: null,
+      terrainPaths: null,
+      customFiles: [{ path: "Data/Scripts/dist/main.lua", data: new Uint8Array([1]) }],
+      onStatus: () => undefined,
+      onError: () => undefined,
+      normalLaunch: true,
+    });
+    const calls = vi.fn((name: string) => name === "PangeaScript_Reload" ? 1 : undefined);
+    module.FS = { writeFile: () => undefined };
+    module.ccall = createCcallAdapter(calls, 0);
+    vi.stubGlobal("fetch", vi.fn(async () => new Response("Module.onRuntimeInitialized();")));
+
+    const loaded = await loadPreviewRuntime(module, "https://example.com/stop-retry.js");
+    expect(loaded.isOk()).toBe(true);
+    if (loaded.isErr()) return;
+    expect(calls).toHaveBeenCalledWith("PangeaScript_Reload", "number", [], []);
+    loaded.value();
+    module.onRuntimeInitialized?.();
+    vi.runAllTimers();
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+
+    expect(calls).not.toHaveBeenCalledWith("PangeaScript_GetStatusEnabled", "boolean", [], []);
+    expect(calls.mock.calls.filter(([name]) => name === "PangeaScript_Reload")).toHaveLength(1);
   });
 
 });

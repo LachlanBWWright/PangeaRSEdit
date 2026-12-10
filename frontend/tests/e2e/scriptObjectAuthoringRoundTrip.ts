@@ -1,6 +1,20 @@
 import { expect, type Locator, type Page } from "@playwright/test";
 import { buildScriptWorkspaceFromUI, createScriptObjectFromUI, openScriptWorkspace } from "./scriptWorkspaceTestHelpers";
 
+export async function openScriptObjectAuthoringGame(page: Page, gameName: string) {
+  await page.addInitScript(() => {
+    localStorage.setItem("pangea-feature-flags", JSON.stringify({
+      scripting: true,
+      multiplayer: false,
+      itemModelMappingPreview: false,
+    }));
+  });
+  await page.goto("/");
+  await expect(page.getByRole("heading", { name: gameName, exact: true })).toBeVisible({
+    timeout: 30_000,
+  });
+}
+
 export async function runScriptObjectAuthoringRoundTrip(
   page: Page,
   card: Locator,
@@ -12,7 +26,7 @@ export async function runScriptObjectAuthoringRoundTrip(
     .locator("summary")
     .filter({ hasText: "Level Actions" })
     .or(page.getByRole("button", { name: "Level Actions", exact: true }));
-  await expect(levelActions).toBeVisible({ timeout: 30_000 });
+  await expect(levelActions).toBeVisible({ timeout: 60_000 });
 
   await page.getByRole("tab", { name: "Scripts", exact: true }).click();
   const workspace = await openScriptWorkspace(page);

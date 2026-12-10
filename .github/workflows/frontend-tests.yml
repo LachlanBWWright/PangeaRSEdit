@@ -116,6 +116,13 @@ jobs:
           cmake --build build/pangea-script-wasm --parallel 2
           ctest --test-dir build/pangea-script-wasm --output-on-failure
 
+      - name: Check render buffer transfer invariants
+        working-directory: games/pangea-ports
+        run: |
+          cc -std=c11 -Wall -Wextra -Werror -I shared/render \
+            tests/test_render_buffers.c shared/render/RenderPolicy.c -o "$RUNNER_TEMP/pangea-render-buffers"
+          "$RUNNER_TEMP/pangea-render-buffers"
+
       - name: Verify frontend test discovery
         run: pnpm run test:discovery
 
@@ -175,6 +182,17 @@ jobs:
           fi
           echo "Frontend unit and Storybook tests passed."
 
+      - name: Run Storybook editor layout tests
+        run: pnpm run test-storybook menuOverflow
+
+      - name: Upload Storybook layout failure traces
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: storybook-layout-failure-traces
+          path: frontend/test-results/**/trace.zip
+          if-no-files-found: ignore
+
       - name: Publish frontend test failure details
         if: failure()
         working-directory: .
@@ -228,6 +246,10 @@ jobs:
           path: frontend/test-results
           if-no-files-found: ignore
           retention-days: 7
+
+      - name: Run editor authoring and preview workflows
+        if: success()
+        run: pnpm exec playwright test tests/e2e/*LevelEditor.spec.ts --project=chromium --workers=2
 
       - name: Run real-WASM multiplayer browser smoke tests
         if: success()

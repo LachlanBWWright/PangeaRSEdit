@@ -58,7 +58,6 @@ export function UploadPrompt({
     companionTextureFile?: File,
     companionMetadataFile?: File,
   ) => {
-    setGlobals(gameType);
     const result = await parseLevelDataFile({
       file,
       gameType,
@@ -68,6 +67,7 @@ export function UploadPrompt({
     if (result.isErr()) {
       return result;
     }
+    setGlobals(gameType);
     setData(splitLevelData(result.value.levelData));
     if (result.value.mapImages.length > 0) {
       setMapImages([...result.value.mapImages]);

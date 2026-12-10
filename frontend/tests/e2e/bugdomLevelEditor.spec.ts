@@ -3,7 +3,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { runScriptPackageRoundTrip } from "./scriptPackageRoundTrip";
 import { runScriptObjectAuthoringRoundTrip } from "./scriptObjectAuthoringRoundTrip";
-import { buildScriptWorkspaceFromUI, loadScriptSampleFromUI, openScriptWorkspace } from "./scriptWorkspaceTestHelpers";
+import { buildScriptWorkspaceFromUI, loadScriptSampleFromUI, openScriptWorkspace, reloadPreviewWithMouse } from "./scriptWorkspaceTestHelpers";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -104,7 +104,7 @@ test("uses the production Bugdom Scripts workspace through preview launch", asyn
     timeout: 30_000,
   });
   await expect(previewDialog.getByText("LOADED", { exact: true })).toHaveCount(2);
-  await previewDialog.getByRole("button", { name: "Reload Game", exact: true }).click();
+  await reloadPreviewWithMouse(page, previewDialog);
   await expect(previewDialog.getByText("ACTIVE", { exact: true })).toBeVisible({ timeout: 30_000 });
   await expect(previewDialog.getByText("LOADED", { exact: true })).toHaveCount(2);
 });

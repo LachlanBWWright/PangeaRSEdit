@@ -7,6 +7,8 @@ import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrig
 import { Globals } from "@/data/globals/globals";
 import { scriptLevelNumberAtom } from "../scripts/scriptLevelNumber";
 import { ClickToAddItem } from "@/data/items/itemAtoms";
+import { canPlaceTerrainItem } from "@/data/items/itemParameterDefinitions";
+import { LevelNumber } from "@/data/globals/levelNumber";
 import { ENABLE_SCRIPTS } from "@/config/featureFlags";
 import { getItemName } from "@/data/items/getItemNames";
 import { getAllItemValues } from "./itemMenuState";
@@ -21,6 +23,7 @@ export function ItemPlacementPicker({ itemValues, renderNativeItem, onNativeSele
 }) {
   const globals = useAtomValue(Globals);
   const levelNumber = useAtomValue(scriptLevelNumberAtom);
+  const editorLevelNumber = useAtomValue(LevelNumber);
   const store = useAtomValue(scriptWorkspaceStoreAtom);
   const [nativeType, setNativeType] = useAtom(ClickToAddItem);
   const [objectId, setObjectId] = useAtom(CustomObjectToPlaceAtom);
@@ -55,7 +58,8 @@ export function ItemPlacementPicker({ itemValues, renderNativeItem, onNativeSele
       <SelectContent>
         <SelectGroup>
           <SelectLabel>Built-in items</SelectLabel>
-          {nativeValues.map((itemType) => <SelectItem key={itemType} value={`native:${itemType}`}>
+          {nativeValues.map((itemType) => <SelectItem key={itemType} value={`native:${itemType}`}
+            disabled={!canPlaceTerrainItem(globals.GAME_TYPE, itemType, { levelNum: editorLevelNumber })}>
             {renderNativeItem ? renderNativeItem(itemType) : getItemName(globals, itemType)}
           </SelectItem>)}
         </SelectGroup>

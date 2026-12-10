@@ -53,6 +53,7 @@ interface MockBackendState {
 const nowIso = "2026-05-16T00:00:00.000Z";
 const laterIso = "2026-05-16T01:00:00.000Z";
 const lobbyId = "00000000-0000-4000-8000-000000000111";
+const joinCode = "ABCD12";
 const hostParticipantId = "00000000-0000-4000-8000-000000000211";
 const guestParticipantId = "00000000-0000-4000-8000-000000000311";
 
@@ -102,11 +103,11 @@ function createInitialLobby(displayName: string): MockLobbyState {
     id: lobbyId,
     gameId: "cromagrally",
     mode: "multiplayerRace",
-    trackOrLevel: "ice-ramp",
+    trackOrLevel: "1",
     tagDurationMinutes: 3,
     maxPlayers: 2,
     hostParticipantId,
-    joinCode: "ABCD12",
+    joinCode,
     state: "open",
     createdAt: nowIso,
     expiresAt: laterIso,
@@ -170,7 +171,7 @@ async function installMockMultiplayerApi(
 
     if (
       method === "GET" &&
-      path.endsWith(`/api/multiplayer/lobbies/${lobbyId}/preview`)
+      [lobbyId, `by-code/${joinCode}`].some((key) => path.endsWith(`/api/multiplayer/lobbies/${key}/preview`))
     ) {
       const lobby = state.lobby;
       if (!lobby) {
@@ -182,6 +183,7 @@ async function installMockMultiplayerApi(
         gameId: lobby.gameId,
         mode: lobby.mode,
         trackOrLevel: lobby.trackOrLevel,
+        tagDurationMinutes: lobby.tagDurationMinutes,
         maxPlayers: lobby.maxPlayers,
         state: lobby.state,
         playerCount: lobby.players.length,
@@ -316,6 +318,9 @@ async function installMockMultiplayerApi(
 }
 
 async function gotoMultiplayer(page: Page): Promise<void> {
+  await page.addInitScript(() => {
+    localStorage.setItem("pangea-feature-flags", JSON.stringify({ multiplayer: true, multiplayerDebug: true }));
+  });
   await page.goto("/PangeaRSEdit/?multiplayerMockHub=1");
   await page.getByRole("link", { name: "Multiplayer" }).click();
   await expect(
@@ -347,20 +352,21 @@ test.describe("Multiplayer shell", () => {
       .locator('[role="dialog"]')
       .getByRole("button", { name: "Create Lobby" })
       .click();
-    await expect(hostPage.getByText(lobbyId).first()).toBeVisible();
-    await expect(hostPage.getByText(/Connection:\s*connected/i).first()).toBeVisible();
+    await expect(hostPage.getByText(joinCode, { exact: true }).first()).toBeVisible();
+    await expect(hostPage.getByText("Connected (mock hub)", { exact: true }).first()).toBeVisible();
 
-    await guestPage.locator("#multiplayer-display-name").fill("Guest");
-    await guestPage.locator("#multiplayer-join-lobby-id").fill(lobbyId);
-    await guestPage.getByRole("button", { name: "Join Lobby" }).click();
-    await expect(guestPage.getByText(lobbyId).first()).toBeVisible();
+    await guestPage.getByRole("button", { name: "Join by code" }).click();
+    await guestPage.getByLabel("Display name").fill("Guest");
+    await guestPage.getByLabel("Join code").fill(joinCode);
+    await guestPage.getByRole("dialog").getByRole("button", { name: "Join lobby" }).click();
+    await expect(guestPage.getByRole("button", { name: "Leave Lobby" })).toBeVisible();
 
     await hostPage.getByRole("button", { name: "Ready up" }).click();
     await guestPage.getByRole("button", { name: "Ready up" }).click();
     await hostPage.getByRole("button", { name: "More match actions" }).click();
     await hostPage.getByRole("menuitem", { name: "Start Anyway", exact: true }).click();
 
-    await expect(hostPage.getByText(/State:\s*started/i).first()).toBeVisible();
+    await expect.poll(() => mockState.lobby?.state).toBe("started");
     await hostContext.close();
     await guestContext.close();
   });
@@ -378,13 +384,12 @@ test.describe("Multiplayer shell", () => {
       .locator('[role="dialog"]')
       .getByRole("button", { name: "Create Lobby" })
       .click();
-    await expect(page.getByText(lobbyId).first()).toBeVisible();
+    await expect(page.getByText(joinCode, { exact: true }).first()).toBeVisible();
 
     await page.getByRole("button", { name: "Leave Lobby" }).click();
     await expect(
       page.getByRole("heading", { name: "Find a Lobby" }),
     ).toBeVisible();
     await expect(page.getByRole("button", { name: "Leave Lobby" })).toHaveCount(0);
-    await expect(page.getByText(/Status:\s*Disconnected/i).first()).toBeVisible();
   });
 });

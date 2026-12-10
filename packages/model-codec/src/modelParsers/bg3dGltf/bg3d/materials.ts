@@ -179,6 +179,7 @@ export function bg3dTexturesToGltf(
           const gltfMaterial = gltfMaterials[i];
           if (gltfMaterial) {
             gltfMaterial.setBaseColorTexture(texture);
+            if (tex.bg3xHasAlpha) gltfMaterial.setAlphaMode("BLEND");
           }
         }
       });

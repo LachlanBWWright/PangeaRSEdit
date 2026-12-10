@@ -19,6 +19,7 @@ import type { SkeletonResource } from "@/python/structSpecs/skeleton/skeletonInt
 import type { Texture } from "../types";
 import { err, ok, type Result } from "neverthrow";
 import { errorSchema } from "@/schemas/common";
+import { getFeatureFlags } from "@/config/featureFlags";
 import { formatGltfCompatibilityWarnings } from "@/modelParsers/gltfCompatibility";
 import {
   createDisplayFileName,
@@ -112,7 +113,14 @@ function createModelToGlbMessage(
   kind: Exclude<ModelUploadKind, "gltf">,
   modelBuffer: ArrayBuffer,
   skeletonData?: SkeletonResource,
+  allowBG3X?: boolean,
 ): BG3DGltfWorkerMessage {
+  if (kind === "bg3x") {
+    return { type: "bg3d-to-glb", buffer: modelBuffer, experimentalFormat: "require-bg3x" };
+  }
+  if (allowBG3X && kind === "bg3d" && !skeletonData) {
+    return { type: "bg3d-to-glb", buffer: modelBuffer, experimentalFormat: "allow-bg3x" };
+  }
   if (!skeletonData) return { type: "bg3d-to-glb", buffer: modelBuffer };
   if (kind === "3dmf") {
     return { type: "model-with-skeleton-to-glb", modelBuffer, skeletonData };
@@ -207,6 +215,7 @@ async function handleModelUpload(
   kind: Exclude<ModelUploadKind, "gltf">,
   modelFile: File,
   skeletonFile?: File,
+  allowBG3X?: boolean,
 ): Promise<Result<void, string>> {
   const modelLabel = kind === "3dmf" ? "3DMF file" : "BG3D file";
   const modelBufferResult = await readFileBuffer(modelFile, modelLabel);
@@ -223,6 +232,7 @@ async function handleModelUpload(
     kind,
     modelBufferResult.value,
     skeletonLoadResult.skeletonData,
+    allowBG3X,
   );
   const workerResult = await runWorkerMessage(workerMessage);
 
@@ -289,7 +299,8 @@ export function useFileUpload(options: UseFileUploadOptions) {
       skeletonFile?: File,
       isCurrent?: () => boolean,
     ): Promise<Result<void, string>> => {
-      const selectionResult = validateUploadSelection(bg3dFile, skeletonFile);
+      const allowBG3X = getFeatureFlags().importAnyType;
+      const selectionResult = validateUploadSelection(bg3dFile, skeletonFile, allowBG3X);
       if (selectionResult.isErr())
         return reportInvalidSelection(selectionResult.error);
 
@@ -300,7 +311,7 @@ export function useFileUpload(options: UseFileUploadOptions) {
       const selection = selectionResult.value;
       const runtime = createUploadRuntime(currentOptions, (name, result) => finalizeModelLoad(name, result, currentOptions));
       const result = selection.kind === "gltf" ? await handleGltfUpload(currentOptions, selection.bg3dFile)
-        : await handleModelUpload(runtime, selection.kind, selection.bg3dFile, selection.skeletonFile);
+        : await handleModelUpload(runtime, selection.kind, selection.bg3dFile, selection.skeletonFile, allowBG3X);
       if (generation.current === token && !current()) options.onLoadingChange(false);
       return current() ? result : err("Model load was superseded");
     },

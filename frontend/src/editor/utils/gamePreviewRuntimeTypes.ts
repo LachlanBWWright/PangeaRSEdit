@@ -83,11 +83,13 @@ export interface PreviewRuntimeModule {
   pangeaNetworkStartRequested?: boolean;
   onAbort?: (reason: unknown) => void;
   requestQuitFn?: string;
+  cancelStartupTasks?: () => void;
   FS?: {
     writeFile: (path: string, data: Uint8Array) => void;
     readFile?: (path: string) => Uint8Array;
     analyzePath?: (path: string) => { exists: boolean };
     mkdir?: (path: string) => void;
+    unlink?: (path: string) => void;
   };
   /** Removes a file from the VFS. Exposed by all Emscripten builds including those that don't expose Module.FS. */
   FS_unlink?: (path: string) => void;
@@ -205,9 +207,11 @@ export function getPreviewTerrainPaths(
   config: GamePortConfig,
 ): PreviewTerrainPaths | null {
   if (config.game === Game.NANOSAUR) {
+    const dataPath = "/Data/Terrain/Level1.ter";
     return {
-      dataPath: "/Data/Terrain/Level1.ter",
-      rsrcPath: "/Data/Terrain/Level1.Meta.rsrc",
+      dataPath,
+      // SetTerrainOverride makes the native loader append this suffix to the full path.
+      rsrcPath: `${dataPath}.Meta.rsrc`,
       texturePath: "/Data/Terrain/Level1.trt",
     };
   }

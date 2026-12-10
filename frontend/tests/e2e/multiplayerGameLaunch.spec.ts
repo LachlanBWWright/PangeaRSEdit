@@ -66,6 +66,7 @@ interface MockBackendState {
 const nowIso = "2026-05-16T00:00:00.000Z";
 const laterIso = "2026-05-16T01:00:00.000Z";
 const lobbyId = "00000000-0000-4000-8000-000000000aaa";
+const joinCode = "PLAY01";
 const hostParticipantId = "00000000-0000-4000-8000-000000000bbb";
 const guestParticipantId = "00000000-0000-4000-8000-000000000ccc";
 
@@ -132,7 +133,7 @@ function createInitialLobby(
     tagDurationMinutes: 3,
     maxPlayers: 2,
     hostParticipantId,
-    joinCode: "PLAY01",
+    joinCode,
     state: "open",
     createdAt: nowIso,
     expiresAt: laterIso,
@@ -156,7 +157,7 @@ async function installMockApi(
   participantId: string,
 ): Promise<void> {
   await page.addInitScript(() => {
-    localStorage.setItem("pangea-feature-flags", JSON.stringify({ multiplayer: true }));
+    localStorage.setItem("pangea-feature-flags", JSON.stringify({ multiplayer: true, multiplayerDebug: true }));
   });
   await page.route("**/api/multiplayer/lobbies**", async (route) => {
     const request = route.request();
@@ -192,7 +193,7 @@ async function installMockApi(
 
     if (
       method === "GET" &&
-      pathname.endsWith(`/api/multiplayer/lobbies/${lobbyId}/preview`)
+      [lobbyId, `by-code/${joinCode}`].some((key) => pathname.endsWith(`/api/multiplayer/lobbies/${key}/preview`))
     ) {
       const lobby = state.lobby;
       if (!lobby) {
@@ -204,6 +205,7 @@ async function installMockApi(
         gameId: lobby.gameId,
         mode: lobby.mode,
         trackOrLevel: lobby.trackOrLevel,
+        tagDurationMinutes: lobby.tagDurationMinutes,
         maxPlayers: lobby.maxPlayers,
         state: lobby.state,
         playerCount: lobby.players.length,
@@ -312,7 +314,7 @@ async function waitForGameAndScreenshot(
   screenshotName: string,
 ): Promise<void> {
   // Wait for the game canvas to mount (rendered when activeMatchConfig is set).
-  const canvas = page.locator('canvas[aria-label="Multiplayer Game"]');
+  const canvas = page.getByLabel("Multiplayer game", { exact: true });
   await expect(canvas).toBeVisible({ timeout: 10_000 });
 
   await expect.poll(
@@ -360,19 +362,20 @@ test.describe("Multiplayer game launch", () => {
       .locator('[role="dialog"]')
       .getByRole("button", { name: "Create Lobby" })
       .click();
-    await expect(hostPage.getByText(lobbyId).first()).toBeVisible();
+    await expect(hostPage.getByText(joinCode, { exact: true }).first()).toBeVisible();
 
-    await guestPage.locator("#multiplayer-display-name").fill("Guest");
-    await guestPage.locator("#multiplayer-join-lobby-id").fill(lobbyId);
-    await guestPage.getByRole("button", { name: "Join Lobby" }).click();
-    await expect(guestPage.getByText(lobbyId).first()).toBeVisible();
+    await guestPage.getByRole("button", { name: "Join by code" }).click();
+    await guestPage.getByLabel("Display name").fill("Guest");
+    await guestPage.getByLabel("Join code").fill(joinCode);
+    await guestPage.getByRole("dialog").getByRole("button", { name: "Join lobby" }).click();
+    await expect(guestPage.getByRole("button", { name: "Leave Lobby" })).toBeVisible();
 
     await hostPage.getByRole("button", { name: "Ready up" }).click();
     await guestPage.getByRole("button", { name: "Ready up" }).click();
     await hostPage.getByRole("button", { name: "More match actions" }).click();
     await hostPage.getByRole("menuitem", { name: "Start Anyway", exact: true }).click();
 
-    await expect(hostPage.getByText(/State:\s*started/i).first()).toBeVisible();
+    await expect.poll(() => state.lobby?.state).toBe("started");
     await waitForGameAndScreenshot(
       hostPage,
       "multiplayer-cromag-in-progress.png",
@@ -412,19 +415,20 @@ test.describe("Multiplayer game launch", () => {
       .locator('[role="dialog"]')
       .getByRole("button", { name: "Create Lobby" })
       .click();
-    await expect(hostPage.getByText(lobbyId).first()).toBeVisible();
+    await expect(hostPage.getByText(joinCode, { exact: true }).first()).toBeVisible();
 
-    await guestPage.locator("#multiplayer-display-name").fill("Guest");
-    await guestPage.locator("#multiplayer-join-lobby-id").fill(lobbyId);
-    await guestPage.getByRole("button", { name: "Join Lobby" }).click();
-    await expect(guestPage.getByText(lobbyId).first()).toBeVisible();
+    await guestPage.getByRole("button", { name: "Join by code" }).click();
+    await guestPage.getByLabel("Display name").fill("Guest");
+    await guestPage.getByLabel("Join code").fill(joinCode);
+    await guestPage.getByRole("dialog").getByRole("button", { name: "Join lobby" }).click();
+    await expect(guestPage.getByRole("button", { name: "Leave Lobby" })).toBeVisible();
 
     await hostPage.getByRole("button", { name: "Ready up" }).click();
     await guestPage.getByRole("button", { name: "Ready up" }).click();
     await hostPage.getByRole("button", { name: "More match actions" }).click();
     await hostPage.getByRole("menuitem", { name: "Start Anyway", exact: true }).click();
 
-    await expect(hostPage.getByText(/State:\s*started/i).first()).toBeVisible();
+    await expect.poll(() => state.lobby?.state).toBe("started");
     await waitForGameAndScreenshot(
       hostPage,
       "multiplayer-nanosaur2-in-progress.png",

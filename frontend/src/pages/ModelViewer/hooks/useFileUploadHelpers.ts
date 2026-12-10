@@ -9,7 +9,7 @@ import BG3DGltfWorker from "@/modelParsers/bg3dGltfWorker?worker";
 import { err, ok, Result, ResultAsync } from "neverthrow";
 
 /** Supported model upload formats. */
-export type ModelUploadKind = "bg3d" | "3dmf" | "gltf";
+export type ModelUploadKind = "bg3d" | "3dmf" | "gltf" | "bg3x";
 
 /** Validated selection details for a model upload flow. */
 export interface UploadSelection {
@@ -29,6 +29,7 @@ export interface SkeletonLoadResult {
 export function validateUploadSelection(
   bg3dFile: File,
   skeletonFile?: File,
+  allowBG3X = false,
 ): Result<UploadSelection, string> {
   const fileName = bg3dFile.name.toLowerCase();
   const isBg3d = fileName.endsWith(".bg3d");
@@ -36,6 +37,7 @@ export function validateUploadSelection(
   const isGltf = fileName.endsWith(".glb") || fileName.endsWith(".gltf");
 
   if (!isBg3d && !is3dmf && !isGltf) {
+    if (allowBG3X && !skeletonFile) return ok({ kind: "bg3x", bg3dFile });
     return err("Please select a BG3D, 3DMF, GLB, or glTF file");
   }
 

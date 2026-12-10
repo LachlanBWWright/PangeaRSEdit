@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { DEFAULT_FEATURE_FLAGS, featureFlagsSchema } from "./featureFlags";
 
 describe("Lua Engine feature flag", () => {
@@ -97,5 +97,21 @@ describe("level metadata feature flag", () => {
     const result = featureFlagsSchema.safeParse({ multiplayer: false, scripting: false });
     expect(result.success).toBe(true);
     if (result.success) expect(result.data.levelMetadata).toBe(false);
+  });
+});
+
+describe("import any type feature flag", () => {
+  afterEach(() => vi.unstubAllEnvs());
+
+  it("is disabled for new installs and stored settings that predate it", () => {
+    expect(DEFAULT_FEATURE_FLAGS.importAnyType).toBe(false);
+    const result = featureFlagsSchema.safeParse({ scripting: true });
+    expect(result.success && result.data.importAnyType).toBe(false);
+  });
+
+  it("ignores a saved enabled flag outside development", () => {
+    vi.stubEnv("DEV", false);
+    const result = featureFlagsSchema.safeParse({ importAnyType: true });
+    expect(result.success && result.data.importAnyType).toBe(false);
   });
 });

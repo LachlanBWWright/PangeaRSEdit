@@ -108,6 +108,12 @@ export function useScriptRuntimeActions(input: Input) {
     setBusy(false);
     if (!isCurrent(compiled)) { toast.info(STALE_BUILD_MESSAGE); return; }
     if (result.isErr()) { report(result.error); return; }
+    if (result.value.objectiveIssues.length > 0) {
+      toast.warning("Level objectives need attention", {
+        description: result.value.objectiveIssues.join("\n"),
+        classNames: { description: "whitespace-pre-line" },
+      });
+    }
     setPreview(result.value);
     setPreviewOpen(true);
     if (compiled) recordRevision("launchedRevision", compiled);

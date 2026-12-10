@@ -25,7 +25,6 @@ import { Globals } from "@/data/globals/globals";
 import { Image as ImageIcon, ImageOff } from "lucide-react";
 import { Toggle } from "@/components/ui/toggle";
 import { atom } from "jotai";
-import { getMightyMikeItemParams } from "@/data/items/mightyMikeItemParams";
 import { ParamTooltip } from "./ParamTooltip";
 import { getParamTooltip } from "./getParamTooltip";
 import { CurrentScene } from "@/data/game/gameAtoms";
@@ -39,9 +38,7 @@ import {
   deleteSelectedMightyMikeItem,
   getMightyMikeItemValues,
   getSelectedMightyMikeItem,
-  updateSelectedMightyMikeItemParam,
   updateSelectedMightyMikeItemPosition,
-  updateSelectedMightyMikeItemType,
 } from "@/editor/subviews/items/mightyMikeItemMenuState";
 import { MapItemScriptSection } from "@/editor/subviews/scripts/ScriptBindingSection";
 import { ENABLE_SCRIPTS } from "@/config/featureFlags";
@@ -50,6 +47,7 @@ import { CustomObjectToPlaceAtom, SelectedCustomPlacementAtom } from "../scripts
 import { ParameterField } from "./ParameterField";
 import { itemParameterFields } from "./itemParameterFields";
 import { ItemPlacementPicker } from "./ItemPlacementPicker";
+import { getParamLabel, getSelectedItemParams, updateSelectedItemParam, updateSelectedItemType } from "./itemMenuState";
 
 // Atom to track if item images should be shown globally for all items
 export const ShowMightyMikeItemImages = atom(true);
@@ -72,6 +70,7 @@ export const MightyMikeItemMenu = memo(function MightyMikeItemMenu({
   const itemValues = useMemo(() => getMightyMikeItemValues(globals), [globals]);
 
   const selectedItemData = getSelectedMightyMikeItem(itemData, selectedItem);
+  const itemParams = getSelectedItemParams(globals, selectedItemData?.type, { scene: currentScene, values: selectedItemData ?? undefined });
   const itemCount = itemData.Itms?.[1000]?.obj?.length ?? 0;
 
   if (itemData.Itms === undefined) return null;
@@ -125,10 +124,12 @@ export const MightyMikeItemMenu = memo(function MightyMikeItemMenu({
               onValueChange={(e) => {
                 const newItemType = parseInt(e);
                 setItemData((itemData) => {
-                  updateSelectedMightyMikeItemType(
+                  updateSelectedItemType(
                     itemData,
                     selectedItem,
                     newItemType,
+                    globals,
+                    { scene: currentScene },
                   );
                 });
               }}
@@ -155,18 +156,17 @@ export const MightyMikeItemMenu = memo(function MightyMikeItemMenu({
             <div className="grid grid-cols-2 gap-2">
               {itemParameterFields.map(({ index: i, key: paramKey }) => {
                 const value = selectedItemData[paramKey];
-                const itemParams = getMightyMikeItemParams(
-                  selectedItemData.type,
-                );
-                const param = itemParams[paramKey];
+                const param = itemParams?.[paramKey] ?? "Unknown";
                 const tooltip = getParamTooltip(param);
                 const setValue = (v: number) => {
                   setItemData((itemData) => {
-                    updateSelectedMightyMikeItemParam(
+                    updateSelectedItemParam(
                       itemData,
                       selectedItem,
                       paramKey,
                       v,
+                      globals,
+                      { scene: currentScene },
                     );
                   });
                 };
@@ -176,7 +176,7 @@ export const MightyMikeItemMenu = memo(function MightyMikeItemMenu({
                     className="flex flex-col gap-2 rounded border border-gray-700 bg-gray-900/30 p-2"
                   >
                   <ParamTooltip
-                    label={<span>{`Parameter ${i}`}</span>}
+                    label={<span>{getParamLabel(i, param)}</span>}
                     tooltip={tooltip}
                     defaultCitation={
                       param && typeof param !== "string"
@@ -190,6 +190,7 @@ export const MightyMikeItemMenu = memo(function MightyMikeItemMenu({
                     }
                   />
                   <ParameterField
+                    key={`${selectedItem}:${selectedItemData.type}:${paramKey}`}
                     paramIndex={i}
                     param={param}
                     value={value}

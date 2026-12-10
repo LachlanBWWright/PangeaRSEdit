@@ -2,6 +2,7 @@ import type { ScriptHookId, ScriptWorkspaceState } from "./scriptWorkspaceStateT
 import { objectParameterLua } from "./scriptObjectParameterLua";
 import { resolveObjectParameters } from "./scriptObjectParameters";
 import { placementWorldPosition } from "./scriptPlacementCoordinates";
+import { runtimeLevelNumber } from "./scriptRuntimeLevelNumber";
 
 export function scriptModuleVariable(path: string): string {
   return `__module_${path.replace(/[^a-zA-Z0-9]+/g, "_")}`;
@@ -18,7 +19,10 @@ export function buildLevelModuleRouting(state: ScriptWorkspaceState): string {
       const modules = state.moduleOrder.filter((path) => paths.has(path) && state.sourceFiles[path]);
       return `    [${JSON.stringify(hook)}] = { ${modules.map(scriptModuleVariable).join(", ")} },`;
     });
-    return [`  [${JSON.stringify(levelKey)}] = {`, ...hooks, "  },"].join("\n");
+    const runtimeKey = levelKey === "current"
+      ? levelKey
+      : String(runtimeLevelNumber(state.context.gameId, Number(levelKey)));
+    return [`  [${JSON.stringify(runtimeKey)}] = {`, ...hooks, "  },"].join("\n");
   });
   return [
     "local __levelModules = {", ...levels, "}",
@@ -57,7 +61,7 @@ export function buildLevelPlacementSpawns(state: ScriptWorkspaceState, hook: Scr
       const { x, y, z } = placementWorldPosition(state.context.gameId, placement.position);
       return [`    __spawnPlacement(${JSON.stringify(placement.objectId)}, { x = ${x}, y = ${y}, z = ${z} }, ${objectParameterLua(resolveObjectParameters(definition, placement))}, ${JSON.stringify(placement.id)}, ${JSON.stringify(key)})`];
     });
-    return [`  if ctx.levelNum == ${Number(key)} then`, ...spawns, "  end"];
+    return [`  if ctx.levelNum == ${runtimeLevelNumber(state.context.gameId, Number(key))} then`, ...spawns, "  end"];
   });
   return ["  __resetNearPlacements()", ...spawns, "  __updateNearPlacements(ctx)"];
 }

@@ -75,6 +75,8 @@ import {
   renameAnimationBone,
   renameModelNodeBone,
 } from "./ModelViewer/modelViewerState";
+import { getFeatureFlags } from "@/config/featureFlags";
+import { isSupportedModelFile } from "./ModelViewer/modelUploadPanelState";
 
 type ViewerHistoryAction =
   | {
@@ -240,7 +242,7 @@ export function ModelViewer() {
   // Handle BG3D file selection (step 1 of two-step flow)
   const handleBg3dFileSelect = async (file: File) => {
     const isGlb = file.name.toLowerCase().endsWith(".glb");
-    if (isGlb) {
+    if (isGlb || (getFeatureFlags().importAnyType && !isSupportedModelFile(file.name))) {
       await handleFileUpload(file);
       return;
     }
@@ -269,7 +271,7 @@ export function ModelViewer() {
   async function handleDrop(e: React.DragEvent) {
     e.preventDefault();
     const files = Array.from(e.dataTransfer.files);
-    const modelFile = files.find((file) => {
+    const standardModelFile = files.find((file) => {
       const name = file.name.toLowerCase();
       return (
         name.endsWith(".bg3d") ||
@@ -280,10 +282,14 @@ export function ModelViewer() {
     const skeletonFile = files.find((file) =>
       file.name.toLowerCase().endsWith(".skeleton.rsrc"),
     );
+    const experimentalModelFile = getFeatureFlags().importAnyType && uploadStep === "select-bg3d"
+      ? files.find((file) => !file.name.toLowerCase().endsWith(".rsrc"))
+      : undefined;
+    const modelFile = standardModelFile ?? experimentalModelFile;
 
     if (uploadStep === "select-bg3d") {
       if (modelFile) {
-        if (modelFile.name.toLowerCase().endsWith(".glb")) {
+        if (modelFile.name.toLowerCase().endsWith(".glb") || !standardModelFile) {
           await handleFileUpload(modelFile);
         } else if (skeletonFile) {
           await handleFileUpload(modelFile, skeletonFile);

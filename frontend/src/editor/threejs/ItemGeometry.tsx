@@ -36,6 +36,8 @@ import { mapErr } from "@/utils/mapErr";
 import { sampleTerrainHeightForItemPlacement } from "./threeItemInteraction";
 import { presentItemModel } from "./itemModelPresentation";
 import { getOttoSpinningPlatformY } from "./ottoSplineItemPosition";
+import { getTerrainParameterDefinitions, setTerrainItemParameter } from "@/data/items/itemParameterDefinitions";
+import type { ItemParameterKey } from "@/data/items/itemParameterValues";
 interface ItemGeometryProps {
   itemData: ItemData;
   headerData: HeaderData;
@@ -523,6 +525,10 @@ export const ItemGeometry: React.FC<ItemGeometryProps> = ({
                   );
                 }
               }
+              const rotationKey: ItemParameterKey | undefined = mapping?.rotationParam
+                ? `p${mapping.rotationParam.paramIndex}` : undefined;
+              const definitions = getTerrainParameterDefinitions(currentGame, item.type, { levelNum, values: item });
+              const editableRotation = rotationKey ? definitions?.[rotationKey] : undefined;
               return wrapWithDrag(
                 <ItemModel
                   key={`item-model-${idx}`}
@@ -533,28 +539,19 @@ export const ItemGeometry: React.FC<ItemGeometryProps> = ({
                     extraRotationY !== 0 ? extraRotationY : undefined
                   }
                   rotationGizmo={
-                    isSelected && !isDragging && setItemData && mapping?.rotationParam && isRotationParam(mapping.rotationParam.rotationType)
+                    isSelected && !isDragging && setItemData && rotationKey
+                    && editableRotation && editableRotation !== "Unused" && editableRotation !== "Unknown"
+                    && editableRotation.type === "Rotation"
                       ? {
-                          divisions: mapping.rotationParam.rotationType.divisions,
+                          divisions: editableRotation.divisions,
                           onChange: (value) => {
                             setItemData((draft) => {
                               if (!draft) return draft;
                               const currentItem = draft.Itms?.[1000]?.obj?.[idx];
                               if (!currentItem) return draft;
-                              switch (mapping.rotationParam?.paramIndex) {
-                                case 0:
-                                  currentItem.p0 = value;
-                                  break;
-                                case 1:
-                                  currentItem.p1 = value;
-                                  break;
-                                case 2:
-                                  currentItem.p2 = value;
-                                  break;
-                                case 3:
-                                  currentItem.p3 = value;
-                                  break;
-                              }
+                              const divisions = editableRotation.divisions;
+                              const normalized = ((value % divisions) + divisions) % divisions;
+                              setTerrainItemParameter(currentGame, currentItem, rotationKey, normalized, { levelNum });
                               return draft;
                             });
                           },

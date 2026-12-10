@@ -11,6 +11,8 @@
  */
 
 import { useAtomValue, useSetAtom } from "jotai";
+import { Game } from "@/data/globals/globals";
+import { CurrentScene } from "@/data/game/gameAtoms";
 import { useMemo, useCallback, useState } from "react";
 import { useContainerSize } from "@/hooks/useContainerSize";
 import { KeyboardMapStage } from "./KeyboardMapStage";
@@ -80,6 +82,7 @@ export function MightyMikeKonvaView({
 }: MightyMikeKonvaViewProps) {
   const setSelectedItem = useSetAtom(SelectedItem);
   const clickToAddItem = useAtomValue(ClickToAddItem);
+  const scene = useAtomValue(CurrentScene);
   const customObjectPlacement = useCustomObjectPlacement(headerData, terrainData);
   const tileBrushMode = useAtomValue(getTileBrushModeAtom("mightymike"));
   const setTileBrushMode = useSetAtom(getTileBrushModeAtom("mightymike"));
@@ -268,7 +271,7 @@ export function MightyMikeKonvaView({
           if (clickToAddItem === undefined) return;
 
           setItemDataNotNull((itemData) => {
-            addPlacedItem(itemData, x, z, clickToAddItem);
+            addPlacedItem(itemData, x, z, clickToAddItem, Game.MIGHTY_MIKE, { scene });
           });
         }}
         onMouseMove={(e) => {

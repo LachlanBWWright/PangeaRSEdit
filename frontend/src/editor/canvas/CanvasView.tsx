@@ -4,6 +4,7 @@ import { useCustomObjectPlacement } from "../subviews/scripts/useCustomObjectPla
 import { SelectedSpline } from "@/data/splines/splineAtoms";
 import { SelectedWaterBody } from "@/data/water/waterAtoms";
 import { Globals } from "@/data/globals/globals";
+import { LevelNumber } from "@/data/globals/levelNumber";
 import { useAtomValue, useSetAtom } from "jotai";
 import { useRef, useState, useEffect, useCallback, useMemo } from "react";
 import { KeyboardMapStage } from "./KeyboardMapStage";
@@ -73,6 +74,7 @@ export function KonvaView({
   const clickToAddItem = useAtomValue(ClickToAddItem);
   const customObjectPlacement = useCustomObjectPlacement(headerData, terrainData);
   const globals = useAtomValue(Globals);
+  const levelNum = useAtomValue(LevelNumber);
 
   const containerRef = useRef<HTMLDivElement | null>(null);
   const scrollContainerRef = useRef<HTMLDivElement>(null);
@@ -129,10 +131,10 @@ export function KonvaView({
       if (clickToAddItem === undefined) return;
 
       setItemData((itemData) => {
-        if (itemData) addPlacedItem(itemData, position.x, position.z, clickToAddItem);
+        if (itemData) addPlacedItem(itemData, position.x, position.z, clickToAddItem, globals.GAME_TYPE, { levelNum });
       });
     },
-    [clickToAddItem, customObjectPlacement, setItemData],
+    [clickToAddItem, customObjectPlacement, globals.GAME_TYPE, levelNum, setItemData],
   );
 
   const handleStageDblClick = useCallback(() => {

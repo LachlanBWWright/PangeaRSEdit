@@ -22,9 +22,14 @@ describe("Pages deployment workflow", () => {
     expect(wasmBuildIndex).toBeGreaterThan(wasmJobIndex);
     expect(wasmBuildIndex).toBeLessThan(deployJobIndex);
     expect(workflow).toContain('run: pnpm --dir frontend run build:games --game "${{ matrix.name }}"');
-    expect(workflow).toContain("name: ${{ matrix.name }}-game-wasm\n          path: frontend/public/generated/pangea-ports/wasm");
-    const deployment = workflow.slice(deployJobIndex);
-    expect(deployment).toContain('pattern: "*-game-wasm"\n          merge-multiple: true\n          path: frontend/public/generated/pangea-ports/wasm');
+    const wasmJob = workflow.slice(wasmJobIndex, deployJobIndex);
+    const deployJob = workflow.slice(deployJobIndex);
+    expect(wasmJob).toContain(
+      'name: ${{ matrix.name }}-game-wasm\n          path: frontend/public/generated/pangea-ports/wasm',
+    );
+    expect(deployJob).toContain(
+      'pattern: "*-game-wasm"\n          merge-multiple: true\n          path: frontend/public/generated/pangea-ports/wasm',
+    );
     expect(workflow).toContain(
       "needs: [build-wasm, build-linux, build-macos, build-windows, build-android]",
     );

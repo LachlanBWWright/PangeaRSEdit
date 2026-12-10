@@ -19,6 +19,8 @@ const levelOutputCacheDefault =
   import.meta.env.VITE_LEVEL_OUTPUT_CACHE_ENABLED === "true";
 const levelMetadataDefault =
   import.meta.env.VITE_LEVEL_METADATA_ENABLED === "true";
+const importAnyTypeDefault =
+  import.meta.env.DEV && import.meta.env.VITE_IMPORT_ANY_TYPE_ENABLED === "true";
 
 export const featureFlagsSchema = z.object({
   multiplayer: z.boolean().default(multiplayerDefault),
@@ -26,11 +28,14 @@ export const featureFlagsSchema = z.object({
   scripting: z.boolean().default(scriptingDefault),
   luaEngine: z.boolean().default(luaEngineDefault),
   itemModelMappingPreview: z.boolean().default(itemModelMappingPreviewDefault),
+  itemModelFootprints: z.boolean().default(false),
   scriptItemDemoLevels: z.boolean().default(scriptItemDemoLevelsDefault),
   sampleScriptingLevels: z.boolean().default(sampleScriptingLevelsDefault),
   levelValidation: z.boolean().default(levelValidationDefault),
   levelOutputCache: z.boolean().default(levelOutputCacheDefault),
   levelMetadata: z.boolean().default(levelMetadataDefault),
+  importAnyType: z.boolean().default(importAnyTypeDefault)
+    .transform((enabled) => import.meta.env.DEV && enabled),
 });
 
 export type FeatureFlags = z.infer<typeof featureFlagsSchema>;
@@ -41,11 +46,13 @@ export const DEFAULT_FEATURE_FLAGS: FeatureFlags = {
   scripting: scriptingDefault,
   luaEngine: luaEngineDefault,
   itemModelMappingPreview: itemModelMappingPreviewDefault,
+  itemModelFootprints: false,
   scriptItemDemoLevels: scriptItemDemoLevelsDefault,
   sampleScriptingLevels: sampleScriptingLevelsDefault,
   levelValidation: levelValidationDefault,
   levelOutputCache: levelOutputCacheDefault,
   levelMetadata: levelMetadataDefault,
+  importAnyType: importAnyTypeDefault,
 };
 
 export let ENABLE_SCRIPTS = false;

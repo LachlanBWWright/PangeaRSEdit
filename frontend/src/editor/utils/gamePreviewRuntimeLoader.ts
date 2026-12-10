@@ -112,13 +112,17 @@ function findScriptBundlePath(
   return scriptBundlePath ? normalizeScriptPath(scriptBundlePath) : null;
 }
 
+type ScheduleScriptRetry = (callback: () => void, delay: number) => void;
+
 function retryScriptBundleLoad(
   ccall: NonNullable<PreviewRuntimeModule["ccall"]>,
   scriptBundlePath: string,
   attempt: number,
   onError: (text: string) => void,
   onFailure: ((failure: PreviewRuntimeFailure) => void) | undefined,
+  scheduleRetry: ScheduleScriptRetry,
 ): void {
+  const retry = () => retryScriptBundleLoad(ccall, scriptBundlePath, attempt + 1, onError, onFailure, scheduleRetry);
   const enabledResult = Result.fromThrowable(
     () => ccall("PangeaScript_GetStatusEnabled", "boolean", [], []),
     (error) => mapErr(error),
@@ -134,10 +138,7 @@ function retryScriptBundleLoad(
   }
   if (!enabledStatusResult.data) {
     if (attempt < SCRIPT_BUNDLE_MAX_RETRIES) {
-      window.setTimeout(
-        () => retryScriptBundleLoad(ccall, scriptBundlePath, attempt + 1, onError, onFailure),
-        SCRIPT_BUNDLE_RETRY_DELAY_MS,
-      );
+      scheduleRetry(retry, SCRIPT_BUNDLE_RETRY_DELAY_MS);
     }
     return;
   }
@@ -182,10 +183,7 @@ function retryScriptBundleLoad(
     return;
   }
   if (startupStatusResult.data === SCRIPT_STATUS_NOT_ENABLED) {
-    window.setTimeout(
-      () => retryScriptBundleLoad(ccall, scriptBundlePath, attempt + 1, onError, onFailure),
-      SCRIPT_BUNDLE_RETRY_DELAY_MS,
-    );
+    scheduleRetry(retry, SCRIPT_BUNDLE_RETRY_DELAY_MS);
     return;
   }
   if (startupStatusResult.data !== 0) {
@@ -206,20 +204,14 @@ function retryScriptBundleLoad(
     return;
   }
   if (retryStatusResult.data === SCRIPT_STATUS_NOT_ENABLED) {
-    window.setTimeout(
-      () => retryScriptBundleLoad(ccall, scriptBundlePath, attempt + 1, onError, onFailure),
-      SCRIPT_BUNDLE_RETRY_DELAY_MS,
-    );
+    scheduleRetry(retry, SCRIPT_BUNDLE_RETRY_DELAY_MS);
     return;
   }
   if (retryStatusResult.data !== 0) {
     reportPreviewFailure(onError, onFailure, "native-adapter", "scripting.reload", nativeStatusMessageFromCcall(ccall, `PangeaScript_Reload failed with status ${retryStatusResult.data}`));
     return;
   }
-  window.setTimeout(
-    () => retryScriptBundleLoad(ccall, scriptBundlePath, attempt + 1, onError, onFailure),
-    SCRIPT_BUNDLE_RETRY_DELAY_MS,
-  );
+  scheduleRetry(retry, SCRIPT_BUNDLE_RETRY_DELAY_MS);
 }
 
 function configureScriptingExports(
@@ -227,6 +219,7 @@ function configureScriptingExports(
   customFiles: readonly PreviewVfsFile[] | undefined,
   onError: (text: string) => void,
   onFailure: ((failure: PreviewRuntimeFailure) => void) | undefined,
+  scheduleRetry: ScheduleScriptRetry,
 ): void {
   const scriptBundlePath = findScriptBundlePath(customFiles);
   if (!scriptBundlePath) {
@@ -276,19 +269,17 @@ function configureScriptingExports(
     reportPreviewFailure(onError, onFailure, "native-adapter", "scripting.reload.status", "PangeaScript_Reload returned an invalid status");
     return;
   }
+  const retry = () => retryScriptBundleLoad(ccall, scriptBundlePath, 0, onError, onFailure, scheduleRetry);
   if (reloadStatusResult.data !== 0) {
     if (reloadStatusResult.data === SCRIPT_STATUS_NOT_ENABLED) {
-      window.setTimeout(
-        () => retryScriptBundleLoad(ccall, scriptBundlePath, 0, onError, onFailure),
-        SCRIPT_BUNDLE_RETRY_DELAY_MS,
-      );
+      scheduleRetry(retry, SCRIPT_BUNDLE_RETRY_DELAY_MS);
       return;
     }
     reportPreviewFailure(onError, onFailure, "native-adapter", "scripting.reload", nativeStatusMessage(module, `PangeaScript_Reload failed with status ${reloadStatusResult.data}`));
     return;
   }
 
-  window.setTimeout(() => retryScriptBundleLoad(ccall, scriptBundlePath, 0, onError, onFailure), 0);
+  scheduleRetry(retry, 0);
 }
 
 function applyNetworkMatchConfig(
@@ -386,12 +377,14 @@ export function createPreviewModule(
   } = options;
 
   let runtimeInitialized = false;
+  let startupCancelled = false;
   const waitForNativeLevel = Boolean(
     networkMatchConfig && deferNetworkStart && config.game === Game.CRO_MAG,
   );
   let overlayFallbackTimer: number | undefined;
+  let scriptRetryTimer: number | undefined;
   function scheduleOverlayFallback(): void {
-    if (networkMatchConfig || overlayFallbackTimer !== undefined) return;
+    if (startupCancelled || networkMatchConfig || overlayFallbackTimer !== undefined) return;
     overlayFallbackTimer = window.setTimeout(() => {
       if (!runtimeInitialized) {
         runtimeInitialized = true;
@@ -403,6 +396,22 @@ export function createPreviewModule(
     if (overlayFallbackTimer !== undefined) {
       window.clearTimeout(overlayFallbackTimer);
       overlayFallbackTimer = undefined;
+    }
+  }
+
+  function scheduleScriptRetry(callback: () => void, delay: number): void {
+    scriptRetryTimer = window.setTimeout(() => {
+      scriptRetryTimer = undefined;
+      callback();
+    }, delay);
+  }
+
+  function cancelStartupTasks(): void {
+    startupCancelled = true;
+    clearOverlayFallback();
+    if (scriptRetryTimer !== undefined) {
+      window.clearTimeout(scriptRetryTimer);
+      scriptRetryTimer = undefined;
     }
   }
 
@@ -421,6 +430,7 @@ export function createPreviewModule(
       preserveDrawingBuffer: false,
     },
     requestQuitFn: config.requestQuitFn,
+    cancelStartupTasks,
     arguments: buildGameArguments(
       config,
       levelNumber,
@@ -457,6 +467,7 @@ export function createPreviewModule(
       onStatus(left > 0 ? `Loading game… (${left})` : "Starting game…");
     },
     onRuntimeInitialized: () => {
+      if (startupCancelled) return;
       clearOverlayFallback();
       runtimeInitialized = true;
       onStatus("");
@@ -496,7 +507,7 @@ export function createPreviewModule(
         }
       }
 
-      configureScriptingExports(module, customFiles, onError, onFailure);
+      configureScriptingExports(module, customFiles, onError, onFailure, scheduleScriptRetry);
 
       if (!normalLaunch) {
         const skipToLevel = config.getSkipToLevelCcall?.(levelNumber);
@@ -564,6 +575,7 @@ export function createPreviewModule(
       },
     ],
     onAbort: (reason: unknown) => {
+      cancelStartupTasks();
       let message: string;
       if (typeof reason === "string") {
         message = reason;
@@ -996,6 +1008,7 @@ export async function loadPreviewRuntime(
     (e) => mapErr(e),
   )();
   if (runResult.isErr()) {
+    module.cancelStartupTasks?.();
     restoreWindowGlobals();
     return err(runResult.error);
   }
@@ -1006,6 +1019,7 @@ export async function loadPreviewRuntime(
       return;
     }
     stopRequested = true;
+    module.cancelStartupTasks?.();
     // Restore the host scheduling APIs before waiting for the native loop to
     // unwind. A replacement preview may be mounted during that grace period;
     // its canvas observer must not inherit the stopped runtime's timers.

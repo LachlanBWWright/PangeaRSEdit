@@ -9,15 +9,10 @@ import { Globals } from "@/data/globals/globals";
 import { updateItem } from "../../../data/selectors";
 import { getLiquidPatchCanvas } from "@/data/items/liquidPatchItems";
 import { HeaderData, TerrainData } from "@/python/structSpecs/LevelTypes";
-import {
-  ITEM_BOX_OFFSET,
-  ITEM_BOX_SIZE,
-  ItemTypeNumber,
-} from "../shared/nodeVisuals";
 import type { HoverTagInfo } from "../shared/nodeVisuals";
 import {
   getDefaultItemHoverTag,
-  getItemBoxPosition,
+  getStandardItemLayout,
   getLiquidHoverTag,
   getLiquidPatchLayout,
 } from "@/editor/subviews/items/itemRenderState";
@@ -25,6 +20,8 @@ import { useItemLiquidTexture } from "./useItemLiquidTexture";
 import { LevelNumber } from "@/data/globals/levelNumber";
 import { ShowItemThumbnailPreviews } from "@/data/canvasView/canvasDisplaySettingsAtoms";
 import { useCanvasItemThumbnail } from "../canvasItemThumbnail";
+import type { ItemModelFootprint } from "./itemModelFootprint";
+import { StandardItemMarker } from "./StandardItemMarker";
 
 export const Item = memo(function Item({
   item,
@@ -33,6 +30,8 @@ export const Item = memo(function Item({
   setItemData,
   itemIdx,
   selected,
+  anchorAtItem = false,
+  footprint,
   onHoverChange,
 }: {
   item: TerrainItem | undefined;
@@ -41,6 +40,8 @@ export const Item = memo(function Item({
   setItemData: Updater<ItemData>;
   itemIdx: number;
   selected: boolean;
+  anchorAtItem?: boolean;
+  footprint?: ItemModelFootprint;
   onHoverChange: (tag: HoverTagInfo | null) => void;
 }) {
   const setSelectedItem = useSetAtom(SelectedItem);
@@ -60,26 +61,26 @@ export const Item = memo(function Item({
     kind: "terrainItem",
     itemType,
     levelNum: levelNumber,
-    params: { p0: itemP0, p1: itemP1, p2: itemP2, p3: itemP3 },
+    params: { p0: itemP0, p1: itemP1, p2: itemP2, p3: itemP3, flags: anchorAtItem ? item?.flags : undefined },
   });
 
   const handleMouseDown = useCallback(
     () => setSelectedItem(itemIdx),
     [itemIdx, setSelectedItem],
   );
+  const { origin, bounds, dragOffset } = getStandardItemLayout(itemPosX, itemPosZ, anchorAtItem, footprint);
   const handleDragEnd = useCallback(
     (e: Konva.KonvaEventObject<DragEvent>) => {
       setItemData((data) => {
         const item = data.Itms[1000].obj[itemIdx];
         if (item) {
-          item.x = Math.round(e.target.x() + ITEM_BOX_OFFSET);
-          item.z = Math.round(e.target.y() + ITEM_BOX_OFFSET);
+          item.x = Math.round(e.target.x() + dragOffset);
+          item.z = Math.round(e.target.y() + dragOffset);
         }
       });
     },
-    [itemIdx, setItemData],
+    [dragOffset, itemIdx, setItemData],
   );
-  const itemBoxPosition = getItemBoxPosition(itemPosX, itemPosZ);
 
   // Check if this is a liquid patch item (water, lava, honey, slime in Bugdom 1/Nanosaur 1)
   const liquidPatchLayout = useMemo(
@@ -243,9 +244,10 @@ export const Item = memo(function Item({
       getDefaultItemHoverTag(
         globals,
         itemType,
-        itemBoxPosition.x,
-        itemBoxPosition.z,
+        origin.x + bounds.x,
+        origin.z + bounds.z,
         selected,
+        bounds.width,
       ),
     );
   };
@@ -253,12 +255,10 @@ export const Item = memo(function Item({
     onHoverChange(null);
   };
 
-  // Default rendering for regular items
-  const isSelected = selected;
   return (
     <Group
-      x={itemBoxPosition.x}
-      y={itemBoxPosition.z}
+      x={origin.x}
+      y={origin.z}
       draggable
       onMouseOver={handleMouseOver}
       onMouseLeave={handleMouseLeave}
@@ -266,40 +266,13 @@ export const Item = memo(function Item({
       onDragStart={handleMouseDown}
       onDragEnd={handleDragEnd}
     >
-      <Rect
-        x={0}
-        y={0}
-        width={ITEM_BOX_SIZE}
-        height={ITEM_BOX_SIZE}
-        stroke="black"
-        strokeWidth={isSelected ? 2 : 1}
-        fill={isSelected ? "red" : "blue"}
-        perfectDrawEnabled={false}
+      <StandardItemMarker
+        itemType={item.type}
+        bounds={bounds}
+        selected={selected}
+        thumbnail={showItemThumbnail ? thumbnail?.image : undefined}
+        physicalBounds={footprint !== undefined}
       />
-
-      {showItemThumbnail && thumbnail ? (
-        <KonvaImage
-          image={thumbnail.image}
-          x={0}
-          y={0}
-          width={ITEM_BOX_SIZE}
-          height={ITEM_BOX_SIZE}
-          listening={false}
-          perfectDrawEnabled={false}
-        />
-      ) : (
-        <ItemTypeNumber x={0} y={0} value={item.type.toString()} fill="white" />
-      )}
-      {showItemThumbnail && thumbnail && (
-        <Rect
-          width={ITEM_BOX_SIZE}
-          height={ITEM_BOX_SIZE}
-          stroke="black"
-          strokeWidth={1}
-          listening={false}
-          perfectDrawEnabled={false}
-        />
-      )}
     </Group>
   );
 });

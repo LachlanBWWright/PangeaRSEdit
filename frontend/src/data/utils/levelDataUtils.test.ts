@@ -164,7 +164,7 @@ describe("level data utils", () => {
     expect(combined.isOk()).toBe(true);
   });
 
-  it("keeps checkpoints in terrain data across split and combine", () => {
+  it("preserves checkpoints and extra terrain resources across repeated combines", () => {
     const checkpoint = {
       unused: 0,
       infoBits: 3,
@@ -218,13 +218,17 @@ describe("level data utils", () => {
       },
       _metadata: { file_attributes: 0, junk1: 0, junk2: 0 },
     };
-    const atomic = splitLevelData(level);
+    const splitMatrix = { 1000: { name: "Split mode matrix", data: "00", order: 0 } };
+    const withSplitMatrix = { ...level, Splt: splitMatrix };
+    const atomic = splitLevelData(withSplitMatrix);
     expect(atomic.terrainData?.CkPt?.[1000].obj).toEqual([checkpoint]);
 
     const combined = combineLevelData(atomic);
     expect(combined.isOk() && combined.value.CkPt?.[1000].obj).toEqual([
       checkpoint,
     ]);
+    expect(combined.unwrapOr(null)).toMatchObject({ Splt: splitMatrix });
+    expect(combineLevelData(atomic).unwrapOr(null)).toMatchObject({ Splt: splitMatrix });
   });
 
   it("validateResourceForkJson detects malformed types", async () => {

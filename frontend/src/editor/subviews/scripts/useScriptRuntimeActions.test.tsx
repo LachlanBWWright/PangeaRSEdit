@@ -67,7 +67,7 @@ it("opens a prepared browser preview after persisted generated sources refresh",
   const pending = new Promise<void>((resolve) => { release = resolve; });
   vi.mocked(prepareScriptPreviewBundle).mockImplementation(async () => {
     await pending;
-    return ok({ dataBytes: null, rsrcBytes: null, textureBytes: null, customFiles: [] });
+    return ok({ dataBytes: null, rsrcBytes: null, textureBytes: null, customFiles: [], objectiveIssues: [] });
   });
   const element = document.createElement("div");
   document.body.append(element);

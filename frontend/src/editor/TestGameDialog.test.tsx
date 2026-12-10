@@ -1,8 +1,9 @@
 import { act, useEffect } from "react";
 import { createRoot, type Root } from "react-dom/client";
-import { afterEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { Game } from "@/data/globals/globals";
 import type { MultiplayerRuntimeEvent } from "./utils/gamePreviewRuntimeTypes";
+import { OttoLevelType } from "./utils/levelType";
 import type { PangeaScriptStatusJS } from "./utils/scriptRuntimeStatus";
 import { TestGameDialog } from "./TestGameDialog";
 
@@ -20,11 +21,18 @@ vi.mock("./utils/scriptRuntimeStatus", async (importOriginal) => {
 });
 
 vi.mock("./GamePreviewHost", () => ({
-  GamePreviewHost: function PreviewHost({ onRuntimeEvent }: { onRuntimeEvent?: (event: MultiplayerRuntimeEvent) => void }) {
+  GamePreviewHost: function PreviewHost({ levelNumber, onRuntimeEvent }: {
+    levelNumber: number;
+    onRuntimeEvent?: (event: MultiplayerRuntimeEvent) => void;
+  }) {
     useEffect(() => { onRuntimeEvent?.({ type: "runtimeInitialized" }); }, [onRuntimeEvent]);
-    return null;
+    return <div>Runtime for level {levelNumber}</div>;
   },
 }));
+
+beforeEach(() => {
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+});
 
 afterEach(async () => {
   await act(async () => root?.unmount());
@@ -35,13 +43,23 @@ afterEach(async () => {
   vi.unstubAllGlobals();
 });
 
-async function launchPreview() {
-  vi.useFakeTimers();
-  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+function mountRoot(): Root {
   const container = document.createElement("div");
   document.body.append(container);
-  root = createRoot(container);
-  await act(async () => root?.render(<TestGameDialog open onOpenChange={() => undefined}
+  const created = createRoot(container);
+  root = created;
+  return created;
+}
+
+function clickLaunchGame() {
+  Array.from(document.querySelectorAll("button"))
+    .find((button) => button.textContent === "Launch Game")?.click();
+}
+
+async function launchPreview() {
+  vi.useFakeTimers();
+  const mounted = mountRoot();
+  await act(async () => mounted.render(<TestGameDialog open onOpenChange={() => undefined}
     gameType={Game.OTTO_MATIC} levelNumber={0} onLevelNumberChange={() => undefined}
     terrainDataBytes={null} terrainRsrcBytes={null} terrainTextureBytes={null}
     customFiles={[{ path: "Data/Scripts/dist/main.lua", data: new Uint8Array() }]} />));
@@ -76,4 +94,70 @@ it("removes a previously passing smoke check when the host disables scripts", as
   await act(async () => vi.advanceTimersByTimeAsync(500));
   expect(document.body.textContent).toContain("Scripts disabled");
   expect(document.body.textContent).not.toContain("Runtime smoke check passed");
+});
+
+it("checks the selected level before mounting its preview runtime", async () => {
+  const mounted = mountRoot();
+  const canLaunchLevel = vi.fn((level: number) => level !== OttoLevelType.BlobBoss);
+  const render = (levelNumber: number) => mounted.render(
+    <TestGameDialog
+      open
+      onOpenChange={vi.fn()}
+      gameType={Game.OTTO_MATIC}
+      levelNumber={levelNumber}
+      onLevelNumberChange={vi.fn()}
+      canLaunchLevel={canLaunchLevel}
+      terrainDataBytes={null}
+      terrainRsrcBytes={null}
+      terrainTextureBytes={null}
+    />,
+  );
+
+  await act(async () => render(OttoLevelType.BlobBoss));
+  await act(async () => clickLaunchGame());
+  expect(canLaunchLevel).toHaveBeenLastCalledWith(OttoLevelType.BlobBoss);
+  expect(document.body.textContent).not.toContain("Runtime for level");
+
+  await act(async () => render(OttoLevelType.EarthFarm));
+  await act(async () => clickLaunchGame());
+  expect(canLaunchLevel).toHaveBeenLastCalledWith(OttoLevelType.EarthFarm);
+  expect(document.body.textContent).toContain("Runtime for level 0");
+});
+
+it("checks a requested stage switch before restarting the running preview", async () => {
+  Object.defineProperty(HTMLElement.prototype, "scrollIntoView", {
+    configurable: true,
+    value: vi.fn(),
+  });
+  const mounted = mountRoot();
+  const canLaunchLevel = vi.fn((level: number) => level !== OttoLevelType.BlobBoss);
+  const onLevelNumberChange = vi.fn();
+  await act(async () => mounted.render(
+    <TestGameDialog
+      open
+      onOpenChange={vi.fn()}
+      gameType={Game.OTTO_MATIC}
+      levelNumber={OttoLevelType.EarthFarm}
+      onLevelNumberChange={onLevelNumberChange}
+      canLaunchLevel={canLaunchLevel}
+      terrainDataBytes={null}
+      terrainRsrcBytes={null}
+      terrainTextureBytes={null}
+    />,
+  ));
+  await act(async () => clickLaunchGame());
+  await act(async () => {
+    document.getElementById("game-level-select")?.dispatchEvent(
+      new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true }),
+    );
+  });
+  const blobBoss = Array.from(document.querySelectorAll<HTMLElement>('[role="option"]'))
+    .find((option) => option.textContent?.includes("Blob Boss"));
+  expect(blobBoss).toBeDefined();
+  await act(async () => blobBoss?.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true })));
+
+  expect(canLaunchLevel).toHaveBeenLastCalledWith(OttoLevelType.BlobBoss);
+  expect(onLevelNumberChange).not.toHaveBeenCalled();
+  expect(document.body.textContent).toContain("Runtime for level 0");
+  Reflect.deleteProperty(HTMLElement.prototype, "scrollIntoView");
 });

@@ -36,7 +36,7 @@ test("exports, reopens, and recompiles a Mighty Mike script package", async ({ p
   });
   await page.goto("/");
   await expect(page.getByRole("heading", { name: "Mighty Mike", exact: true })).toBeVisible({ timeout: 30_000 });
-  await runScriptPackageRoundTrip(page, mightyMikeCard(page), [mapPath, tilesetPath]);
+  await runScriptPackageRoundTrip(page, mightyMikeCard(page), [mapPath, tilesetPath], { advanceIntro: true });
 });
 
 test("creates, places, edits, and reopens a Mighty Mike scripted object", async ({
@@ -158,9 +158,12 @@ test("surfaces a production Lua runtime traceback in the Mighty Mike preview mon
   await expect(
     previewDialog.getByRole("button", { name: "Reload Game", exact: true }),
   ).toBeVisible({ timeout: 30_000 });
-  await expect(previewDialog.getByText("Last Error:", { exact: true })).toBeVisible({
-    timeout: 30_000,
-  });
+  const reportedError = previewDialog.getByText("Last Error:", { exact: true });
+  await expect.poll(async () => {
+    if (await reportedError.isVisible()) return true;
+    await previewDialog.locator("canvas").press("Enter", { delay: 100 });
+    return false;
+  }, { timeout: 30_000 }).toBe(true);
   await expect(
     previewDialog.getByText(/mighty mike production traceback regression/, {
       exact: false,

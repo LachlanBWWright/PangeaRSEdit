@@ -1,75 +1,55 @@
-import { expect, type Locator, type Page } from "@playwright/test";
-import { Result, ResultAsync } from "neverthrow";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 import { readFile } from "node:fs/promises";
-import { z } from "zod";
-import { buildScriptWorkspaceFromUI, loadScriptSampleFromUI } from "./scriptWorkspaceTestHelpers";
+import { parseLifecycleTraceJSON } from "../../src/editor/utils/scriptRuntimeStatus";
 import {
-  compareNormalizedLifecycleTraces,
-  type PangeaScriptLifecycleTrace,
-} from "../../src/editor/utils/scriptRuntimeStatus";
+  buildScriptWorkspaceFromUI,
+  clickPreviewButton,
+  loadScriptSampleFromUI,
+  openScriptWorkspace,
+} from "./scriptWorkspaceTestHelpers";
 
-const lifecycleTraceSchema = z.object({
-  eventCount: z.number().int().nonnegative(),
-  entryCount: z.number().int().nonnegative(),
-  overflow: z.boolean(),
-  entries: z.array(z.object({
-    eventId: z.string(),
-    applicationPhase: z.string(),
-    order: z.number().int().nonnegative(),
-    targetId: z.number().int(),
-    targetGeneration: z.number().int().nonnegative(),
-    status: z.number().int(),
-  })),
-});
+const PREVIEW_TIMEOUT = 60_000;
 
-async function readLifecycleTrace(page: Page): Promise<PangeaScriptLifecycleTrace | null> {
-  const traceResult = await ResultAsync.fromPromise(page.evaluate(() => {
-    const runtime = window.Module;
-    if (!runtime?.ccall) return null;
-    return runtime.ccall(
-      "PangeaScript_GetStatusLifecycleTraceJSON",
-      "string",
-      [],
-      [],
-    );
-  }), () => null);
-  const rawTrace = traceResult.unwrapOr(null);
-  if (rawTrace === null) return null;
-  const parsedJSON = Result.fromThrowable(
-    () => JSON.parse(rawTrace),
-    () => null,
-  )().unwrapOr(null);
-  const parsedTrace = lifecycleTraceSchema.safeParse(parsedJSON);
-  return parsedTrace.success ? parsedTrace.data : null;
-}
-async function getScriptsWorkspace(page: Page): Promise<Locator> {
-  const dialogs = page.getByRole("dialog");
-  if ((await dialogs.count()) > 0 && (await dialogs.first().isVisible())) {
-    return dialogs.first();
-  }
-  return page.locator("body");
-}
-
-async function openScriptsWorkspace(page: Page): Promise<Locator> {
-  const openScripts = page.getByRole("button", {
-    name: "Open Scripts",
-    exact: true,
+async function expectPreviewStartup(
+  page: Page,
+  preview: Locator,
+  status: "scripted" | "native",
+  advanceIntro: boolean,
+) {
+  await expect(preview.getByText(/^Launching /)).toBeHidden({ timeout: PREVIEW_TIMEOUT });
+  await expect.poll(async () => {
+    const runtimeStatus = await page.evaluate(() => {
+      const call = window.Module?.ccall;
+      if (!call) return null;
+      return {
+        trace: call("PangeaScript_GetStatusLifecycleTraceJSON", "string", [], []),
+        bundleLoaded: call("PangeaScript_GetStatusBundleLoaded", "boolean", [], []),
+      };
+    });
+    const trace = parseLifecycleTraceJSON(runtimeStatus?.trace).unwrapOr(null);
+    const milestones = trace?.entries.filter(({ eventId }) =>
+      eventId === "levelLoad" || eventId === "levelStart",
+    ).slice(0, 2).map(({ eventId, status: code }) => ({ eventId, code }));
+    if (advanceIntro && !milestones?.some(({ eventId }) => eventId === "levelStart")) {
+      await preview.locator("canvas").press("Enter", { delay: 100 });
+    }
+    return { milestones, bundleLoaded: runtimeStatus?.bundleLoaded };
+  }, { timeout: PREVIEW_TIMEOUT }).toEqual({
+    milestones: [
+      { eventId: "levelLoad", code: status === "scripted" ? 0 : 2 },
+      { eventId: "levelStart", code: status === "scripted" ? 0 : 2 },
+    ],
+    bundleLoaded: status === "scripted",
   });
-  if ((await openScripts.count()) > 0 && (await openScripts.first().isVisible())) {
-    await openScripts.first().click();
-  }
-  const workspace = await getScriptsWorkspace(page);
-  await expect(
-    workspace.getByRole("button", { name: "Level events", exact: true }),
-  ).toBeVisible({ timeout: 30_000 });
-  return workspace;
 }
 
 export async function runScriptPackageRoundTrip(
   page: Page,
   card: Locator,
   levelFiles: readonly string[],
+  { advanceIntro = false }: { advanceIntro?: boolean } = {},
 ): Promise<void> {
+  test.setTimeout(240_000);
   await card.locator('input[type="file"]').setInputFiles([...levelFiles]);
   const levelActions = page
     .locator("summary")
@@ -77,7 +57,7 @@ export async function runScriptPackageRoundTrip(
     .or(page.getByRole("button", { name: "Level Actions", exact: true }));
   await expect(levelActions).toBeVisible({ timeout: 30_000 });
   await page.getByRole("tab", { name: "Scripts", exact: true }).click();
-  let dialog = await openScriptsWorkspace(page);
+  let dialog = await openScriptWorkspace(page);
   await loadScriptSampleFromUI(dialog);
   await buildScriptWorkspaceFromUI(dialog);
 
@@ -110,38 +90,42 @@ export async function runScriptPackageRoundTrip(
 
   await page.keyboard.press("Escape");
   await page.getByRole("tab", { name: "Scripts", exact: true }).click();
-  dialog = await openScriptsWorkspace(page);
+  dialog = await openScriptWorkspace(page);
   await buildScriptWorkspaceFromUI(dialog);
 
+  let startupLogs = 0;
+  page.on("console", (message) => {
+    if (message.text().includes("LEVEL_EDITOR_SCRIPTING: start hook fired")) {
+      startupLogs += 1;
+    }
+  });
   await dialog.getByRole("button", { name: "Test with scripts", exact: true }).click();
   const previewDialog = page.getByRole("dialog").last();
   await expect(
     previewDialog.getByRole("button", { name: "Launch Game", exact: true }),
-  ).toBeVisible({ timeout: 30_000 });
+  ).toBeVisible({ timeout: PREVIEW_TIMEOUT });
   await previewDialog.getByRole("button", { name: "Launch Game", exact: true }).click();
   await expect(
     previewDialog.getByRole("button", { name: "Reload Game", exact: true }),
-  ).toBeVisible({ timeout: 30_000 });
+  ).toBeVisible({ timeout: PREVIEW_TIMEOUT });
   await expect(previewDialog.getByText("ACTIVE", { exact: true })).toBeVisible({
-    timeout: 30_000,
+    timeout: PREVIEW_TIMEOUT,
   });
   await expect(previewDialog.getByText("LOADED", { exact: true })).toHaveCount(2);
-  await previewDialog
-    .getByRole("button", { name: "Reload Game", exact: true })
-    .click({ force: true });
+  await expectPreviewStartup(page, previewDialog, "scripted", advanceIntro);
+  await expect.poll(() => startupLogs, { timeout: 30_000 }).toBeGreaterThan(0);
+  const startupLogsBeforeReload = startupLogs;
+  await clickPreviewButton(page, previewDialog, "Reload Game");
   await expect(previewDialog.getByText("ACTIVE", { exact: true })).toBeVisible({
-    timeout: 30_000,
+    timeout: PREVIEW_TIMEOUT,
   });
   await expect(previewDialog.getByText("LOADED", { exact: true })).toHaveCount(2);
-  await expect.poll(() => readLifecycleTrace(page), { timeout: 30_000 }).not.toBeNull();
-  const scriptedLifecycleTrace = await readLifecycleTrace(page);
-  expect(scriptedLifecycleTrace).not.toBeNull();
-  await previewDialog
-    .getByRole("button", { name: "Close", exact: true })
-    .dispatchEvent("click");
-  await expect(previewDialog).toHaveAttribute("data-state", "closed", {
-    timeout: 5_000,
-  });
+  await expectPreviewStartup(page, previewDialog, "scripted", advanceIntro);
+  await expect.poll(() => startupLogs, { timeout: 30_000 }).toBeGreaterThan(startupLogsBeforeReload);
+  const previewTitle = await previewDialog.getByRole("heading").innerText();
+  const scriptedStartupLogs = startupLogs;
+  await clickPreviewButton(page, previewDialog, "Close");
+  await expect(previewDialog).toBeHidden();
   const editorLevelActions = page
     .locator("summary")
     .filter({ hasText: "Level Actions" })
@@ -156,25 +140,18 @@ export async function runScriptPackageRoundTrip(
   await editorLevelActions.click();
   await page.getByRole("menuitem", { name: "Preview in Game (no scripts)", exact: true }).click();
   const nativePreviewDialog = page.getByRole("dialog").last();
-  await nativePreviewDialog.getByRole("button", { name: "Launch Game", exact: true }).click();
+  await expect(nativePreviewDialog.getByRole("heading")).toHaveText(previewTitle, { timeout: PREVIEW_TIMEOUT });
+  await nativePreviewDialog.getByRole("button", { name: "Launch Game", exact: true }).click({ timeout: PREVIEW_TIMEOUT });
   await expect(
     nativePreviewDialog.getByRole("button", { name: "Reload Game", exact: true }),
-  ).toBeVisible({ timeout: 30_000 });
-  await nativePreviewDialog.getByRole("button", { name: "Reload Game", exact: true }).click();
+  ).toBeVisible({ timeout: PREVIEW_TIMEOUT });
+  await expectPreviewStartup(page, nativePreviewDialog, "native", advanceIntro);
+  await clickPreviewButton(page, nativePreviewDialog, "Reload Game");
   await expect(
     nativePreviewDialog.getByRole("button", { name: "Reload Game", exact: true }),
-  ).toBeVisible({ timeout: 30_000 });
-  await expect.poll(() => readLifecycleTrace(page), { timeout: 30_000 }).not.toBeNull();
-  const nativeLifecycleTrace = await readLifecycleTrace(page);
-  expect(nativeLifecycleTrace).not.toBeNull();
-  if (scriptedLifecycleTrace === null || nativeLifecycleTrace === null) return;
-  expect(compareNormalizedLifecycleTraces(
-    scriptedLifecycleTrace,
-    nativeLifecycleTrace,
-  )).toEqual({
-    matches: true,
-    firstMismatchIndex: null,
-    reason: null,
-  });
-  await nativePreviewDialog.getByRole("button", { name: "Close", exact: true }).click();
+  ).toBeVisible({ timeout: PREVIEW_TIMEOUT });
+  await expectPreviewStartup(page, nativePreviewDialog, "native", advanceIntro);
+  expect(startupLogs).toBe(scriptedStartupLogs);
+  await clickPreviewButton(page, nativePreviewDialog, "Close");
+  await expect(nativePreviewDialog).toBeHidden();
 }

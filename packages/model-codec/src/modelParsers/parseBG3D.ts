@@ -4,6 +4,8 @@
 import type { SkeletonResource } from "../python/structSpecs/skeleton/skeletonInterface";
 import { Result, ok, err } from "neverthrow";
 import { plainObjectSchema, getNumberField } from "../schemas/common";
+import { hasBG3XSignature, normalizeBG3X, type BG3XCompressedTexture } from "./normalizeBG3X";
+import { decodeBG3XTexture } from "./decodeBG3XTexture";
 
 // Type guard helper
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -97,6 +99,7 @@ export interface BG3DTexture {
   pixels: Uint8Array;
   isJpeg?: boolean; // True if this is JPEG data (Nanosaur 2)
   jpegAlphaData?: Uint8Array; // Separate alpha channel for JPEG (Nanosaur 2)
+  bg3xHasAlpha?: boolean;
 }
 
 export interface BG3DGeometry {
@@ -194,18 +197,48 @@ export interface BG3DParseResult {
   metadata?: Record<string, unknown>;
   /** Original 20-byte BG3D file header (headerString[16] + NumVersion[4]) for byte-perfect roundtrip */
   headerBytes?: number[];
+  /** Original mobile texture payloads, alongside their decoded material textures. */
+  bg3xCompressedTextures?: BG3XCompressedTexture[];
+}
+
+function attachBG3XTextures(parsed: BG3DParseResult, textures: BG3XCompressedTexture[]): Result<BG3DParseResult, string> {
+  for (const texture of textures) {
+    const material = parsed.materials[texture.materialIndex];
+    if (!material) return err("BG3X texture references an unknown material");
+    const pixels = decodeBG3XTexture(texture);
+    if (pixels.isErr()) return err(pixels.error);
+    material.textures.splice(texture.textureIndex, 0, {
+      width: texture.width,
+      height: texture.height,
+      pixels: pixels.value,
+      bufferSize: pixels.value.length,
+      srcPixelFormat: PixelFormatSrc.GL_RGBA,
+      dstPixelFormat: PixelFormatSrc.GL_RGBA,
+      bg3xHasAlpha: texture.hasAlpha,
+    });
+  }
+  return ok({ ...parsed, bg3xCompressedTextures: textures });
 }
 
 /**
  * Parse a .bg3d file from an ArrayBuffer
  * @param buffer ArrayBuffer containing the .bg3d file
  * @param skeleton Optional skeleton data to include in the result
+ * @param options Enable BG3X import with mobile texture decoding
  * @returns Result<BG3DParseResult, string>
  */
 export function parseBG3D(
   buffer: ArrayBuffer,
   skeleton?: SkeletonResource,
+  options?: { allowBG3X?: boolean },
 ): Result<BG3DParseResult, string> {
+  if (options?.allowBG3X && hasBG3XSignature(buffer)) {
+    return normalizeBG3X(buffer).andThen((normalized) =>
+      parseBG3D(normalized.buffer, skeleton).andThen((parsed) =>
+        attachBG3XTextures(parsed, normalized.compressedTextures),
+      ),
+    );
+  }
   if (buffer.byteLength < 20) return err("Truncated BG3D header: expected 20 bytes");
   const view = new DataView(buffer);
   let offset = 0;

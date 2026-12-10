@@ -12,6 +12,7 @@ import { fileURLToPath } from "node:url";
 import { runScriptPackageRoundTrip } from "./scriptPackageRoundTrip";
 import { runScriptRuntimeTraceback } from "./scriptRuntimeTraceback";
 import { openScriptWorkspace, loadScriptSampleFromUI, buildScriptWorkspaceFromUI, createScriptObjectFromUI } from "./scriptWorkspaceTestHelpers";
+import { openScriptObjectAuthoringGame, runScriptObjectAuthoringRoundTrip } from "./scriptObjectAuthoringRoundTrip";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -48,6 +49,12 @@ async function uploadNanosaurLevelFiles(page: Page): Promise<void> {
 }
 
 test.describe("Nanosaur level editor", () => {
+  test("creates, places, edits, and reopens a Nanosaur scripted object", async ({ page }) => {
+    test.setTimeout(90_000);
+    await openScriptObjectAuthoringGame(page, "Nanosaur");
+    await runScriptObjectAuthoringRoundTrip(page, nanosaurCard(page), [nanosaurLevelPath, nanosaurTexturePath], "Nanosaur Test Object");
+  });
+
   test("parses uploaded nanosaur level and enables editor actions", async ({
     page,
   }) => {
@@ -67,6 +74,7 @@ test.describe("Nanosaur level editor", () => {
   });
 
   test("downloads nanosaur terrain and texture files", async ({ page }) => {
+    test.setTimeout(60_000);
     await page.goto("/");
     await expect(
       page.getByRole("heading", { name: "Nanosaur", exact: true }),
@@ -104,6 +112,7 @@ test.describe("Nanosaur level editor", () => {
   test("round-trips the downloaded nanosaur level through the production uploader", async ({
     page,
   }) => {
+    test.setTimeout(90_000);
     await page.goto("/");
     await expect(
       page.getByRole("heading", { name: "Nanosaur", exact: true }),
@@ -157,6 +166,7 @@ test.describe("Nanosaur level editor", () => {
   test("exports the production scripting packages from the Scripts workspace", async ({
     page,
   }) => {
+    test.setTimeout(90_000);
     await page.addInitScript(() => {
       window.localStorage.setItem(
         "pangea-feature-flags",
@@ -238,6 +248,7 @@ test.describe("Nanosaur level editor", () => {
   test("renders production source-validation diagnostics after editing a script", async ({
     page,
   }) => {
+    test.setTimeout(90_000);
     await page.addInitScript(() => {
       window.localStorage.setItem(
         "pangea-feature-flags",

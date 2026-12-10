@@ -40,6 +40,7 @@ import {
 } from "@/python/structSpecs/LevelTypes";
 import { View } from "../viewEnum";
 import { Globals, Game } from "@/data/globals/globals";
+import { LevelNumber } from "@/data/globals/levelNumber";
 import { TileBrushPreviewLayer } from "../subviews/tileBrushes/TileBrushPreviewLayer";
 import { TileBrushCaptureLayer } from "../subviews/tileBrushes/TileBrushCaptureLayer";
 import {
@@ -107,6 +108,7 @@ export function Bugdom1KonvaView({
   const pendingCreation = useAtomValue(PendingCreation);
   const setPendingCreation = useSetAtom(PendingCreation);
   const clickToAddItem = useAtomValue(ClickToAddItem);
+  const levelNum = useAtomValue(LevelNumber);
   const customObjectPlacement = useCustomObjectPlacement(headerData, terrainData);
   const globals = useAtomValue(Globals);
   const showRoof = useAtomValue(ShowRoofInTopology);
@@ -296,7 +298,7 @@ export function Bugdom1KonvaView({
       if (clickToAddItem === undefined) return;
 
       setItemDataNotNull((itemData) => {
-        addPlacedItem(itemData, x, z, clickToAddItem);
+        addPlacedItem(itemData, x, z, clickToAddItem, Game.BUGDOM, { levelNum });
       });
     },
     [
@@ -305,6 +307,7 @@ export function Bugdom1KonvaView({
       pendingCreation,
       clickToAddItem,
       customObjectPlacement,
+      levelNum,
       setPendingCreation,
       setItemDataNotNull,
     ],

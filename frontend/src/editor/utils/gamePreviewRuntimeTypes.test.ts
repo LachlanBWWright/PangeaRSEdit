@@ -36,6 +36,41 @@ describe("preview runtime asset directories", () => {
   });
 });
 
+test("injects a Nanosaur companion next to the full override filename", () => {
+  const config = GAME_PORT_CONFIGS[Game.NANOSAUR];
+  const paths = getPreviewTerrainPaths(config.levels[0], config);
+  if (!paths) expect.fail("Expected Nanosaur preview paths");
+  const writeFile = vi.fn();
+  const ccall = vi.fn();
+  const onError = vi.fn();
+  const metadata = new Uint8Array([1, 2]);
+  writeTerrainToVfs(
+    { canvas: document.createElement("canvas"), arguments: [], preRun: [], locateFile: (path) => path, FS: { writeFile }, ccall },
+    config, config.levels[0], paths, new Uint8Array([3]), metadata, null, undefined, onError,
+  );
+  expect(writeFile).toHaveBeenCalledWith("/Data/Terrain/Level1.ter.Meta.rsrc", metadata);
+  expect(onError).not.toHaveBeenCalled();
+});
+
+test.each([Game.NANOSAUR, Game.MIGHTY_MIKE])("clears a stale companion when replacing a map for %s", (game) => {
+  const config = GAME_PORT_CONFIGS[game];
+  const paths = getPreviewTerrainPaths(config.levels[0], config);
+  if (!paths?.rsrcPath) expect.fail("Expected a companion path");
+  const writeFile = vi.fn();
+  const unlink = vi.fn();
+  const onError = vi.fn();
+  writeTerrainToVfs(
+    {
+      canvas: document.createElement("canvas"), arguments: [], preRun: [], locateFile: (path) => path,
+      FS: { writeFile, analyzePath: (path) => ({ exists: path === paths.rsrcPath }) },
+      FS_unlink: unlink, ccall: vi.fn(),
+    },
+    config, config.levels[0], paths, new Uint8Array([3]), null, null, undefined, onError,
+  );
+  expect(unlink).toHaveBeenCalledWith(paths.rsrcPath);
+  expect(onError).not.toHaveBeenCalled();
+});
+
 describe("Mighty Mike preview terrain paths", () => {
   test("injects the edited tileset at the lowercase path used by the game", () => {
     const config = GAME_PORT_CONFIGS[Game.MIGHTY_MIKE];

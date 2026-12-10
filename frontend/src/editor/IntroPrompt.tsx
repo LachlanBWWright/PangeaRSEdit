@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { zipSync } from "fflate";
 import {
   HeaderData,
@@ -7,6 +7,7 @@ import {
   FenceData,
   SplineData,
   TerrainData,
+  type LevelData,
 } from "@/python/structSpecs/LevelTypes";
 import { UploadPrompt } from "./UploadPrompt";
 import { useEngineTerrainExport, useEngineTerrainPreview } from "@/engine/useEngineTerrainExport";
@@ -22,6 +23,9 @@ import { useAtom, useAtomValue, useSetAtom } from "jotai";
 import { downloadEditorContext } from "@/utils/editorContext";
 import { BlockHistoryUpdate } from "../data/globals/history";
 import { toast } from "sonner";
+import { getFeatureFlags } from "@/config/featureFlags";
+import { validateLevelPlayability } from "@/validation/levelPlayability";
+import { getLevelLaunchIssues, getLevelObjectiveIssues, usesTerrainPlayerStart } from "@/validation/levelObjectives";
 import { errorSchema } from "@/schemas/common";
 import {
   AtomicLevelData,
@@ -157,6 +161,7 @@ export function IntroPrompt() {
   );
   const [processed, setProcessed] = useState(false);
   const [testDialogOpen, setTestDialogOpen] = useState(false);
+  const previewLevelData = useRef<{ data: LevelData; metadataEnabled: boolean } | null>(null);
   const [previewFromMainMenu, setPreviewFromMainMenu] = useState(false);
   const [newMapConfirmOpen, setNewMapConfirmOpen] = useState(false);
   const [previewLevelNumber, setPreviewLevelNumber] = useState(0);
@@ -559,6 +564,7 @@ export function IntroPrompt() {
       }
       setPreviewFromMainMenu(fromMainMenu);
       if (fromMainMenu) {
+        previewLevelData.current = null;
         setPreviewCustomFiles(customFiles);
         setTerrainDataBytes(null);
         setTerrainRsrcBytes(null);
@@ -577,6 +583,15 @@ export function IntroPrompt() {
         combinedDataResult.value,
         globals,
       );
+      const playability = validateLevelPlayability(combinedData, globals.GAME_TYPE, false);
+      if (playability.isErr()) {
+        toast.error("Level preview blocked", {
+          description: playability.error,
+          classNames: { description: "whitespace-pre-line" },
+        });
+        return;
+      }
+      previewLevelData.current = { data: combinedData, metadataEnabled: getFeatureFlags().levelMetadata };
       console.info("[GamePreview] Preparing preview level data", {
         game: globals.GAME_NAME,
         dataType: globals.DATA_TYPE,
@@ -606,6 +621,7 @@ export function IntroPrompt() {
             description,
           });
         },
+        false,
       )
         .then((blobs) => {
           if (!blobs) {
@@ -653,6 +669,31 @@ export function IntroPrompt() {
     },
     [getCurrentAtomicData, globals, mapImages, previewLevelNumber, desktopInput, testDesktopLevel, playDesktopGame],
   );
+
+  const canLaunchPreparedLevel = useCallback((levelNumber: number) => {
+    const snapshot = previewLevelData.current;
+    if (!snapshot) return true;
+    const { data, metadataEnabled } = snapshot;
+    const options = { id: "preview-level-objectives", classNames: { description: "whitespace-pre-line" } };
+    const needsStart = usesTerrainPlayerStart(globals.GAME_TYPE, levelNumber, data, metadataEnabled);
+    const playability = validateLevelPlayability(data, globals.GAME_TYPE, needsStart, metadataEnabled, "direct-preview");
+    if (playability.isErr()) {
+      toast.error("Level preview blocked", { ...options, description: playability.error });
+      return false;
+    }
+    const blockers = getLevelLaunchIssues(data, globals.GAME_TYPE, levelNumber, metadataEnabled);
+    if (blockers.length > 0) {
+      toast.error("Level preview blocked", { ...options, description: blockers.join("\n") });
+      return false;
+    }
+    const issues = getLevelObjectiveIssues(data, globals.GAME_TYPE, levelNumber, metadataEnabled);
+    if (issues.length > 0) {
+      toast.warning("Level objectives need attention", { ...options, description: issues.join("\n") });
+    } else {
+      toast.dismiss(options.id);
+    }
+    return true;
+  }, [globals.GAME_TYPE]);
 
   const handleTestLevel = useCallback(() => {
     prepareTestLevel(undefined);
@@ -904,6 +945,7 @@ export function IntroPrompt() {
               gameType={globals.GAME_TYPE}
               levelNumber={previewLevelNumber}
               onLevelNumberChange={setPreviewLevelNumber}
+              canLaunchLevel={canLaunchPreparedLevel}
               terrainDataBytes={terrainDataBytes}
               terrainRsrcBytes={terrainRsrcBytes}
               terrainTextureBytes={terrainTextureBytes}
@@ -932,6 +974,7 @@ export function IntroPrompt() {
     mapFile,
     mapImages,
     canSaveToCloud,
+    canLaunchPreparedLevel,
     handleDownloadExtendedPackage,
     handleDownloadScriptPackage,
     previewLevelNumber,

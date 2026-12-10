@@ -15,6 +15,8 @@ import {
   LEVEL_COMPONENTS_MAP,
 } from "@/editor/gameCards/gameCarouselConfig";
 import type { ParsedLevelDataFile } from "@/editor/loadLogic/parseLevelDataFile";
+import { useFeatureFlags } from "@/config/useFeatureFlags";
+import { ImportAnyTypeCard } from "./ImportAnyTypeCard";
 
 import type { ScriptingSampleLevel } from "../subviews/scripts/scriptSampleLevels";
 import { ScriptingSampleButtons } from "../gameLevelSelectors/ScriptingSampleButtons";
@@ -52,6 +54,7 @@ export function GameCarousel({
   onOpenScriptingSample?: (sample: ScriptingSampleLevel) => void;
 }) {
   const games = getCarouselGames(showAllGames);
+  const { importAnyType } = useFeatureFlags();
 
   // Use shadcn's Carousel/Embla implementation for robust multi-item behaviour
 
@@ -65,6 +68,14 @@ export function GameCarousel({
           !showAllGames ? "justify-center" : ""
         }`}
       >
+        {showAllGames && importAnyType && (
+          <CarouselItem className="pl-4 md:pl-6 md:basis-1/2 lg:basis-1/3 h-full min-h-0 box-border">
+            <ImportAnyTypeCard
+              parseLevel={handleParseLevelDataFile}
+              onLevelImported={setMapFile}
+            />
+          </CarouselItem>
+        )}
         {games.map((g) => (
           <GameCarouselItem
             key={g.title}

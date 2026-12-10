@@ -45,6 +45,7 @@ interface Props {
   gameType: Game;
   levelNumber: number;
   onLevelNumberChange: (n: number) => void;
+  canLaunchLevel?: (levelNumber: number) => boolean;
   terrainDataBytes: Uint8Array | null | undefined;
   terrainRsrcBytes: Uint8Array | null | undefined;
   terrainTextureBytes: Uint8Array | null | undefined;
@@ -64,6 +65,7 @@ export function TestGameDialog(props: Props) {
     gameType,
     levelNumber,
     onLevelNumberChange,
+    canLaunchLevel,
     terrainDataBytes,
     terrainRsrcBytes,
     terrainTextureBytes,
@@ -168,28 +170,35 @@ export function TestGameDialog(props: Props) {
     return () => clearInterval(interval);
   }, [onScriptRuntimeDiagnostic, onScriptRuntimeFailure, previewStarted, runtimeInitialized]);
 
-  const handleLevelChange = (value: string) => {
-    onLevelNumberChange(Number(value));
-    if (previewStarted) {
-      setRuntimeInitialized(false);
-      setScriptStatus(null);
-      setRuntimeDiagnosticMessage(null);
-      lastReportedScriptError.current = "";
-      setPreviewSession((currentSession) =>
-        advancePreviewSession(currentSession, gameType),
-      );
-    }
-  };
-
-  const handleLaunch = () => {
+  const clearRuntimeStatus = () => {
     setRuntimeInitialized(false);
     setScriptStatus(null);
     setRuntimeDiagnosticMessage(null);
     lastReportedScriptError.current = "";
     lastReportedScriptErrorCount.current = 0;
+  };
+
+  const launchLevel = (selectedLevel: number, changeSelection = false) => {
+    if (!normalLaunch && canLaunchLevel?.(selectedLevel) === false) return;
+    if (changeSelection) onLevelNumberChange(selectedLevel);
+    clearRuntimeStatus();
     setPreviewSession((currentSession) =>
       advancePreviewSession(currentSession, gameType),
     );
+  };
+
+  const handleLevelChange = (value: string) => {
+    const selectedLevel = Number(value);
+    if (previewStarted) launchLevel(selectedLevel, true);
+    else onLevelNumberChange(selectedLevel);
+  };
+
+  const handleOpenChange = (nextOpen: boolean) => {
+    if (!nextOpen) {
+      clearRuntimeStatus();
+      setPreviewSession((currentSession) => ({ ...currentSession, started: false }));
+    }
+    onOpenChange(nextOpen);
   };
 
   const handleFullscreen = () => {
@@ -197,10 +206,14 @@ export function TestGameDialog(props: Props) {
   };
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogContent
         className="w-[90vw] max-w-[90vw] h-[90vh] flex flex-col"
         onEscapeKeyDown={(e) => {
+          const lockedElement = document.pointerLockElement;
+          if (lockedElement && containerRef.current?.contains(lockedElement)) {
+            document.exitPointerLock();
+          }
           e.preventDefault();
         }}
       >
@@ -246,7 +259,7 @@ export function TestGameDialog(props: Props) {
             </>
           )}
 
-          <Button variant="outline" onClick={handleLaunch}>
+          <Button variant="outline" onClick={() => launchLevel(levelNumber)}>
             {previewStarted ? "Reload Game" : "Launch Game"}
           </Button>
 

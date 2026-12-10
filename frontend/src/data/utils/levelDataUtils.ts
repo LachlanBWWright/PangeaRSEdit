@@ -211,7 +211,7 @@ export function combineLevelData(
 
   // Restore extra resource types preserved in _metadata._extraResources
   if (isRecord(combined._metadata)) {
-    const metadata = combined._metadata;
+    const metadata = { ...combined._metadata };
     const extra = metadata._extraResources;
     if (isRecord(extra)) {
       for (const [key, value] of Object.entries(extra)) {
@@ -220,6 +220,7 @@ export function combineLevelData(
         }
       }
       Reflect.deleteProperty(metadata, "_extraResources");
+      combined._metadata = metadata;
     }
   }
 

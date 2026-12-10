@@ -71,6 +71,7 @@ export function GamePreviewHost({
 }: Props) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const audioInitializedModule = useRef<PreviewRuntimeModule | null>(null);
+  const [pointerLocked, setPointerLocked] = useState(false);
   const [previewState, setPreviewState] = useState<PreviewState>({
     runToken,
     statusText: "Preparing game runtime…",
@@ -79,7 +80,15 @@ export function GamePreviewHost({
 
   useEffect(() => {
     const canvas = canvasRef.current;
+    const updatePointerLock = () => setPointerLocked(
+      canvas !== null && document.pointerLockElement === canvas,
+    );
+    document.addEventListener("pointerlockchange", updatePointerLock);
     return () => {
+      document.removeEventListener("pointerlockchange", updatePointerLock);
+      if (canvas && document.pointerLockElement === canvas) {
+        document.exitPointerLock();
+      }
       if (canvas && document.activeElement === canvas) {
         canvas.blur();
       }
@@ -166,6 +175,11 @@ export function GamePreviewHost({
           e.preventDefault();
         }}
       />
+      {pointerLocked && (
+        <p role="status" className="pointer-events-none absolute top-2 left-1/2 -translate-x-1/2 rounded bg-black/80 px-2 py-1 text-center text-xs text-white">
+          Press Esc to release the mouse
+        </p>
+      )}
       {showStatus ? (
         <div className="absolute inset-0 flex items-center justify-center flex-col gap-3 bg-linear-to-b from-black/90 to-slate-950/95 text-center p-6">
           <div className="text-lg font-semibold text-slate-100">

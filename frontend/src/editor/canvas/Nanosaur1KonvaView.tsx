@@ -31,7 +31,7 @@ import {
   TerrainData,
 } from "@/python/structSpecs/LevelTypes";
 import { View } from "../viewEnum";
-import { Globals } from "@/data/globals/globals";
+import { Game, Globals } from "@/data/globals/globals";
 import { TileBrushPreviewLayer } from "../subviews/tileBrushes/TileBrushPreviewLayer";
 import { TileBrushCaptureLayer } from "../subviews/tileBrushes/TileBrushCaptureLayer";
 import {
@@ -253,7 +253,7 @@ export function Nanosaur1KonvaView({
           if (clickToAddItem === undefined) return;
 
           setItemDataNotNull((itemData) => {
-            addPlacedItem(itemData, x, z, clickToAddItem);
+            addPlacedItem(itemData, x, z, clickToAddItem, Game.NANOSAUR);
           });
         }}
         onMouseMove={(e) => {

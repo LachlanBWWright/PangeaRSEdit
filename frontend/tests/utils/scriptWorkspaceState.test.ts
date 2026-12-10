@@ -39,6 +39,7 @@ import {
   placeCustomObject,
   replaceMapItemWithCustomObject,
   removeCustomPlacement,
+  removeGlobalBehavior,
   replaceLuaLSDiagnostics,
   retargetScriptWorkspace,
   upsertScriptSourceFile,
@@ -1211,9 +1212,10 @@ describe("scriptWorkspaceState", () => {
     ).not.toContain("bugdom.player");
   });
 
-  it("applies global hooks and includes them in sidecars", () => {
+  it("routes global hooks by level while preserving edited Lua across reassignment", () => {
     const context = createScriptWorkspaceContext(OttoGlobals, 1);
     let state = ensureScriptWorkspace({}, context);
+    const sourcePath = "Data/Scripts/src/globals/test-logger.lua";
 
     // First add a global behavior definition
     state = addBehaviorDefinition(state, {
@@ -1223,7 +1225,7 @@ describe("scriptWorkspaceState", () => {
       label: "Test Logger",
       description: "Test global hook",
       tags: [],
-      sourceFilePath: "Data/Scripts/src/globals/test-logger.lua",
+      sourceFilePath: sourcePath,
       sourceTemplate:
         "local module = {}\nfunction module.onLevelLoad(ctx)\n  pangea.log.info('test')\nend\nreturn module",
     });
@@ -1234,6 +1236,62 @@ describe("scriptWorkspaceState", () => {
     const levelState = state.levels[context.levelKey];
     expect(levelState?.globalHooks.length).toBeGreaterThan(0);
     expect(levelState?.globalHooks[0]?.hookId).toBe("onLevelLoad");
+
+    const generatedPath = "Data/Scripts/src/main.lua";
+    const editedSource = "return { onLevelLoad = function() pangea.log.info('edited') end }";
+    state = upsertScriptSourceFile(state, sourcePath, editedSource);
+    const entry = state.sourceFiles[generatedPath]?.content ?? "";
+    expect(entry).toContain("local __modules = { __module_Data_Scripts_src_user_lua }");
+    expect(entry).toContain('["onLevelLoad"] = { __module_Data_Scripts_src_globals_test_logger_lua },');
+
+    state = removeGlobalBehavior(state, "onLevelLoad");
+    expect(state.levels[context.levelKey]?.globalHooks).toEqual([]);
+    expect(state.sourceFiles[sourcePath]?.content).toBe(editedSource);
+    expect(state.sourceFiles[generatedPath]?.content).toContain('["onLevelLoad"] = {  },');
+
+    state = applyGlobalBehavior(state, "onLevelLoad", "test-logger");
+    expect(state.sourceFiles[sourcePath]?.content).toBe(editedSource);
+    expect(state.sourceFiles[generatedPath]?.content).toContain("globals_test_logger");
+  });
+
+  it("uses Cro-Mag's native track index in runtime config and Lua routes", async () => {
+    const context = createScriptWorkspaceContext(CroMagGlobals, 7);
+    const workspace = loadScriptSample(context, "log-level-start");
+    expect(workspace.levels["7"]?.globalHooks[0]?.hookId).toBe("onRaceStart");
+    const entry = workspace.sourceFiles["Data/Scripts/src/main.lua"]?.content ?? "";
+    expect(entry).toContain('["6"] = {');
+    expect(entry).not.toContain('["7"] = {');
+    const files = await buildPreviewScriptFiles(workspace);
+    expect(files.isOk()).toBe(true);
+    if (files.isErr()) return;
+    const levelsFile = files.value.find((file) => file.path === "/Data/Scripts/config/levels.json");
+    expect(levelsFile).toBeDefined();
+    if (levelsFile) {
+      expect(decodeJson(levelsFile.data)).toMatchObject({
+        levels: { "6": { script: "Data/Scripts/dist/main.lua" } },
+      });
+    }
+  });
+
+  it("copies edited object templates without overwriting a file at the generated path", () => {
+    const context = createScriptWorkspaceContext(OttoGlobals, 1);
+    const templatePath = "Data/Scripts/src/objects/custom-beacon.lua";
+    const original = addBehaviorDefinition(ensureScriptWorkspace({}, context), {
+      target: "customObject",
+      hooks: ["onObjectFrame"],
+      id: "beacon-template",
+      label: "Beacon template",
+      description: "",
+      tags: [],
+      sourceFilePath: templatePath,
+      sourceTemplate: "return {}",
+    });
+    const edited = upsertScriptSourceFile(original, templatePath, "-- edited template\nreturn {}");
+    const created = createCustomObjectFromBehavior(edited, "beacon-template", "custom.beacon", "Beacon");
+    const objectPath = "Data/Scripts/src/objects/custom-beacon-2.lua";
+    expect(created.customObjects[0]?.sourceFilePath).toBe(objectPath);
+    expect(created.sourceFiles[objectPath]?.content).toContain("-- edited template");
+    expect(created.sourceFiles[templatePath]?.content).toBe("-- edited template\nreturn {}");
   });
 
   it("creates and manages custom object placements", () => {
