@@ -230,7 +230,7 @@ function createBlankTerrain(
   }
   return terrainData;
 }
-function createBlankItemData(): ItemData {
+export function createBlankItemData(): ItemData {
   return { Itms: { 1000: { name: "Terrain Items List", obj: [], order: 0 } } };
 }
 
@@ -246,13 +246,13 @@ function createPlayerStartItemData(game: Game): ItemData {
     },
   };
 }
-function createBlankFenceData(): FenceData {
+export function createBlankFenceData(): FenceData {
   return {
     Fenc: { 1000: { name: "Fence List", obj: [], order: 0 } },
     FnNb: {},
   };
 }
-function createBlankSplineData(): SplineData {
+export function createBlankSplineData(): SplineData {
   return {
     Spln: { 1000: { name: "Spline List", obj: [], order: 0 } },
     SpNb: {},
@@ -260,7 +260,7 @@ function createBlankSplineData(): SplineData {
     SpIt: {},
   };
 }
-function createBlankLiquidData(): LiquidData {
+export function createBlankLiquidData(): LiquidData {
   return { Liqd: { 1000: { name: "Water List", obj: [], order: 0 } } };
 }
 export function canCreateBlankLevel(): boolean {

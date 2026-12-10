@@ -22,7 +22,8 @@ export async function handleRequest(request: HostRequest, project: ProjectStore,
     case "engine.preview-status": return engine.status();
     case "sprites.list": case "sprites.link": case "sprites.read": case "sprites.commit": case "sprites.external":
     case "sprites.configure-editor": return handleSpriteRequest(request, project, window);
-    case "assets.list": case "assets.pending": case "assets.preview": case "assets.import": case "assets.import-buffer": case "assets.reimport":
+    case "assets.list": case "assets.inspect-skeleton": case "assets.pending": case "assets.preview":
+    case "assets.import": case "assets.import-buffer": case "assets.reimport":
     case "assets.accept": case "assets.discard": case "assets.undo": case "assets.duplicate": case "assets.external": case "assets.cancel":
     case "assets.configure-blender": case "assets.export-bundle": case "assets.import-bundle":
     case "assets.import-reversible": case "assets.undo-import": return handleAssetRequest(request, project, window);

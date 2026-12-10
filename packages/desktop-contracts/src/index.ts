@@ -4,6 +4,7 @@ import { spritePipelineRequests } from "./spritePipeline.ts";
 import { portableAssetRequests } from "./assetPortable.ts";
 import { scriptStateQuerySchema } from "./scriptState.ts";
 export * from "./scriptState.ts";
+export * from "./levelAuthoring.ts";
 export * from "./assetPipeline.ts";
 export * from "./spritePipeline.ts";
 export * from "./assetPortable.ts";
@@ -188,7 +189,7 @@ export const hostRequestSchema = z.discriminatedUnion("operation", [
   z.object({ operation: z.literal("project.inspect") }),
   z.object({ operation: z.literal("project.read"), paths: z.array(relativePathSchema).max(4096) }),
   z.object({ operation: z.literal("project.save"), revision: z.string(), manifest: projectManifestSchema,
-    files: z.array(fileSchema).max(4096), removed: z.array(relativePathSchema).max(4096).default([]) }),
+    files: z.array(fileSchema).max(4096), removed: z.array(relativePathSchema).max(4096).default([]), agentFolder: z.string().min(1).max(4096).optional() }),
   z.object({ operation: z.literal("project.recover"), action: z.enum(["read", "discard"]) }),
   z.object({ operation: z.literal("project.backup"), manifest: projectManifestSchema, files: z.array(fileSchema).max(4096) }),
   z.object({ operation: z.literal("games.catalog"), prerelease: z.boolean().default(false) }),
@@ -216,6 +217,8 @@ export interface DesktopBridge {
   onProjectChange: (listener: (value: unknown) => void) => () => void;
   onTransfer: (listener: (value: unknown) => void) => () => void;
   onCommand?: (listener: (value: unknown) => void) => () => void;
+  onLevelAuthoring?: (listener: (value: unknown) => void) => () => void;
+  replyLevelAuthoring?: (value: unknown) => void;
   onGameRun?: (listener: (value: unknown) => void) => () => void;
   onAssetProgress?: (listener: (value: unknown) => void) => () => void;
 }

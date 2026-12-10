@@ -11,7 +11,7 @@ import { nativeFormat, readNativeAsset, isSkeletonPath } from "./native";
 import { prepareGltfFiles, prepareNativeDocument, readGltfAsset, type OutputFile } from "./gltf";
 import { writeOutputFiles } from "./files";
 import { applyImportTransform, type ModelImportTransform } from "./importTransform.js";
-import { validateNativeSkeleton } from "./nativeLimits.js";
+import { nativeSkeletonLimits, validateNativeSkeleton } from "./nativeLimits.js";
 import { applyNativeRecipe, materialName, readDocumentAnimationEvents, type NativeAssetRecipe } from "./nativeRecipe.js";
 
 export interface ModelConversionOptions {
@@ -68,8 +68,9 @@ export function convertModelFiles(input: string, output: string, options: ModelC
     if (!nativeFormat(output)) return prepareGltfFiles(asset.document, output).andThen((files) => writeOutputFiles(files, asset.inputs, options.force ?? false)).map((files) => ({ files, warnings: [] }));
     const parsed = options.transform ? undefined : asset.parsed;
     const target = options.target ?? (nativeFormat(output) === "3dmf" ? "bugdom" : "ottomatic");
-    const maximumAnimationKeys = ["ottomatic", "cromag", "bugdom", "nanosaur"].includes(target) ? 15 : 60;
-    const normalized = parsed ? okAsync({ document: asset.document, warnings: [] }) : prepareNativeDocument(asset.document, options.allowLossy ?? false, maximumAnimationKeys);
+    const limit = nativeSkeletonLimits(target);
+    if (!limit) return errAsync(`Unknown native model target: ${target}`);
+    const normalized = parsed ? okAsync({ document: asset.document, warnings: [] }) : prepareNativeDocument(asset.document, options.allowLossy ?? false, limit.keys);
     return normalized.andThen((prepared) => applyNativeRecipe(parsed ?? gltfToBG3D(prepared.document), prepared.document,
       options.appearance ?? {}, target).asyncAndThen((adjusted) => prepareNativeFiles(adjusted, output, options))
       .andThen((files) => writeOutputFiles(files, asset.inputs, options.force ?? false))
@@ -87,7 +88,16 @@ export function inspectModelFile(input: string, options: ModelConversionOptions 
       materials: root.listMaterials().length, textures: root.listTextures().length,
       materialNames: root.listMaterials().map((entry, index) => materialName(entry.getName(), index)),
       skins: root.listSkins().map((skin) => ({ name: skin.getName(), joints: skin.listJoints().length })),
-      animations: root.listAnimations().map((animation) => ({ name: animation.getName(), channels: animation.listChannels().length, events: readDocumentAnimationEvents(animation) })),
+      animations: root.listAnimations().map((animation) => ({
+        name: animation.getName(),
+        channels: animation.listChannels().length,
+        durationSeconds: animation.listSamplers().reduce((duration, sampler) => {
+          const input = sampler.getInput();
+          const count = input?.getCount() ?? 0;
+          return input && count > 0 ? Math.max(duration, input.getScalar(count - 1)) : duration;
+        }, 0),
+        events: readDocumentAnimationEvents(animation),
+      })),
     };
   });
 }

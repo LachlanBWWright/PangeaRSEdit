@@ -22,6 +22,7 @@ import { PlayablePacksDialog } from "./PlayablePacksDialog";
 import { loadAssetSources, syncAssetSources } from "./assetSourceState";
 import { requestDocumentTransition, saveDocumentAndClose } from "./documentTransitions";
 import { ProjectRecoveryPrompt } from "./ProjectRecoveryPrompt";
+import { subscribeLevelAuthoring } from "./levelMcpController";
 
 export function DesktopProjectController() {
   const store = useStore();
@@ -55,6 +56,7 @@ export function DesktopProjectController() {
     void desktopRequest({ operation: "project.session", levelId }, z.void());
   }, [bridge, project, levelId]);
   useEffect(() => bridge?.onProjectChange((value) => receiveProjectChange(store, value)), [bridge, store]);
+  useEffect(() => bridge && subscribeLevelAuthoring(bridge, store), [bridge, store]);
   useEffect(() => { open.current = () => openProject(false); });
   useEffect(() => {
     if (!bridge) return;

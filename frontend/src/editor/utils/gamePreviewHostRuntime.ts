@@ -22,6 +22,7 @@ import {
   type PreviewRuntimeFailure,
 } from "./gamePreviewRuntime";
 import { mapErr } from "../../utils/mapErr";
+import { isSoftwareWebGL, readWebGLRenderer } from "./gamePreviewWebGL";
 
 interface StartGamePreviewOptions {
   readonly canvas: HTMLCanvasElement;
@@ -67,6 +68,8 @@ function applyRuntimeCanvasSize(
   width: number,
   height: number,
 ): void {
+  if (module.canvas.width === width && module.canvas.height === height) return;
+
   if (module.setCanvasSize) {
     Result.fromThrowable(
       () => {
@@ -77,10 +80,8 @@ function applyRuntimeCanvasSize(
     return;
   }
 
-  if (module.canvas.width !== width || module.canvas.height !== height) {
-    module.canvas.width = width;
-    module.canvas.height = height;
-  }
+  module.canvas.width = width;
+  module.canvas.height = height;
 }
 
 function syncRuntimeCanvasSize(module: PreviewRuntimeModule): void {
@@ -92,48 +93,34 @@ function syncRuntimeCanvasSize(module: PreviewRuntimeModule): void {
   applyRuntimeCanvasSize(module, width, height);
 }
 
-function scheduleStartupCanvasSync(
-  module: PreviewRuntimeModule,
-  frameIds: Set<number>,
-): void {
-  const startedAt = performance.now();
-  const minimumRunTimeMs = 1_000;
-  const maximumRunTimeMs = 3_000;
-  let consecutiveMatchingFrames = 0;
-
-  const sync = (): void => {
-    syncRuntimeCanvasSize(module);
-    window.dispatchEvent(new Event("resize"));
-  };
-
-  const requestSyncFrame = (): void => {
-    const frameId = window.requestAnimationFrame(() => {
-      frameIds.delete(frameId);
-      sync();
-
-      const width = Math.round(module.canvas.clientWidth);
-      const height = Math.round(module.canvas.clientHeight);
-      const matchesLayout =
-        width > 0 &&
-        height > 0 &&
-        module.canvas.width === width &&
-        module.canvas.height === height;
-      consecutiveMatchingFrames = matchesLayout
-        ? consecutiveMatchingFrames + 1
-        : 0;
-
-      const elapsedMs = performance.now() - startedAt;
-      const isStable =
-        elapsedMs >= minimumRunTimeMs && consecutiveMatchingFrames >= 8;
-      if (!isStable && elapsedMs < maximumRunTimeMs) {
-        requestSyncFrame();
+function observeRuntimeCanvasSize(module: PreviewRuntimeModule, onError: (message: string) => void): () => void {
+  const { canvas } = module;
+  const originalGetContext = canvas.getContext;
+  const sync = (): void => syncRuntimeCanvasSize(module);
+  const getContext = new Proxy(originalGetContext, {
+    apply(target, receiver, args) {
+      const [kind, options]: unknown[] = args;
+      if (kind !== "webgl" && kind !== "webgl2" && kind !== "experimental-webgl") {
+        return Reflect.apply(target, receiver, args);
       }
-    });
-    frameIds.add(frameId);
+      const attributes = Object.assign({}, options, { failIfMajorPerformanceCaveat: true });
+      const context: unknown = Reflect.apply(target, receiver, [kind, attributes]);
+      if (context && !isSoftwareWebGL(readWebGLRenderer(context))) return context;
+      onError("Hardware-accelerated WebGL is required to run this game.");
+      return null;
+    },
+  });
+  canvas.getContext = getContext;
+  const observer = new ResizeObserver(sync);
+  observer.observe(canvas);
+  window.addEventListener("resize", sync);
+  const frameId = window.requestAnimationFrame(sync);
+  return () => {
+    if (canvas.getContext === getContext) canvas.getContext = originalGetContext;
+    observer.disconnect();
+    window.removeEventListener("resize", sync);
+    window.cancelAnimationFrame(frameId);
   };
-
-  sync();
-  requestSyncFrame();
 }
 
 function restorePreviewModule(
@@ -256,7 +243,7 @@ export function startGamePreview(options: StartGamePreviewOptions): () => void {
   let uninstallRuntimeBridge: (() => void) | null = null;
   let disposeRuntimeTransportSubscription: (() => void) | null = null;
   const resizePulseTimerIds = new Set<number>();
-  const resizePulseFrameIds = new Set<number>();
+  let stopObservingRuntimeCanvas: (() => void) | null = null;
   const previousModule = window.Module;
   const reportStatus = (text: string): void => {
     if (!cancelled) onStatus(text);
@@ -390,7 +377,7 @@ export function startGamePreview(options: StartGamePreviewOptions): () => void {
           onError: reportError,
           onFailure: reportFailure,
         });
-        syncRuntimeCanvasSize(activeModule);
+        stopObservingRuntimeCanvas = observeRuntimeCanvasSize(activeModule, reportError);
 
         window.Module = activeModule;
         reportRuntimeModule(activeModule);
@@ -410,6 +397,8 @@ export function startGamePreview(options: StartGamePreviewOptions): () => void {
           return;
         }
         if (stopOrErr.isErr()) {
+          stopObservingRuntimeCanvas?.();
+          stopObservingRuntimeCanvas = null;
           const canTryNextBase =
             isScriptNotFoundError(stopOrErr.error) &&
             baseUrlIndex < assetBaseUrls.length - 1;
@@ -426,10 +415,6 @@ export function startGamePreview(options: StartGamePreviewOptions): () => void {
         }
         stopGame = stopOrErr.value;
         reportRuntimeModule(window.Module ?? activeModule);
-        scheduleStartupCanvasSync(
-          activeModule,
-          resizePulseFrameIds,
-        );
         return;
       }
     })();
@@ -446,16 +431,13 @@ export function startGamePreview(options: StartGamePreviewOptions): () => void {
     cleanedUp = true;
     cancelled = true;
     stopObservingCanvas();
+    stopObservingRuntimeCanvas?.();
     stopGame?.();
     stopGame = null;
     for (const timerId of resizePulseTimerIds) {
       window.clearTimeout(timerId);
     }
-    for (const frameId of resizePulseFrameIds) {
-      window.cancelAnimationFrame(frameId);
-    }
     resizePulseTimerIds.clear();
-    resizePulseFrameIds.clear();
     document.removeEventListener("fullscreenchange", handleFullscreenChange);
     cleanupGlobals();
     disposeRuntimeTransportSubscription?.();

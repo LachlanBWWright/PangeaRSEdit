@@ -46,6 +46,34 @@ The desktop renderer uses `frontend/dist-desktop/`; the browser continues to use
 `frontend/dist/`. Desktop builds exclude the large public game and stock asset
 directories. Electron itself is still included in the application package.
 
+## MCP level authoring
+
+Launch Electron with `PANGEA_MCP_TOKEN` set to a random token of at least 32
+characters. The app starts a Streamable HTTP MCP server at
+`http://127.0.0.1:37921/mcp`. Set `PANGEA_MCP_PORT` to change the port. Configure
+the MCP client with that URL and the header `Authorization: Bearer <token>`.
+The listener is opt-in and lives for the duration of the app process.
+
+From a built source checkout, launch the editor with the token you configured
+in your MCP client.
+
+```sh
+PANGEA_MCP_TOKEN='<your random token>' pnpm --dir desktop run start
+```
+
+Open or create a folder project in Electron, then call `inspect_project` to get
+its revision and saved level IDs. Call `describe_level_authoring` for the game's
+base levels, dimensions, and schemas for custom objects and script bindings.
+Pass the latest revision to level operations. Editing tools save through the
+normal project transaction and reject stale revisions or unsaved editor changes.
+
+Agents can create and manage levels, read and edit terrain heights and native
+items, replace terrain textures, add fences, water and splines, and edit Lua and
+bindings. They can also define, place and move custom objects, import GLB models
+and review conversions, and validate and playtest saved levels. Native
+playtesting uses the installed game. Runtime inspection tools list runs and page
+through their scripted objects and Lua state.
+
 ## Folder projects
 
 Use **New Project** or **Open Project** in the title bar. A project binds to a

@@ -18,6 +18,7 @@
     "package": "pnpm run build && node build.mjs --require-engine && electron-builder --publish never"
   },
   "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.2",
     "@pangea/desktop-contracts": "workspace:*",
     "@pangea/model-codec": "workspace:*",
     "fflate": "^0.8.2",
@@ -35,19 +36,59 @@
     "vitest": "^4.1.7"
   },
   "build": {
-    "directories": { "output": "release" },
+    "directories": {
+      "output": "release"
+    },
     "appId": "org.pangea.rsedit",
     "productName": "Pangea RS Edit",
     "executableName": "pangea-rs-edit",
     "artifactName": "Pangea-RS-Edit-${version}-${arch}.${ext}",
     "asar": true,
-    "asarUnpack": ["node_modules/sharp/**/*", "node_modules/@img/**/*"],
-    "files": ["dist/**/*", "package.json"],
-    "extraResources": [{ "from": "../frontend/dist-desktop", "to": "renderer" }, { "from": "dist-native", "to": "." }],
-    "linux": { "target": ["AppImage", "deb"], "category": "Development", "syncDesktopName": true, "maintainer": "PangeaRSEdit contributors" },
-    "deb": { "packageName": "pangea-rs-edit" },
-    "win": { "target": ["nsis"] },
-    "mac": { "target": ["dmg", "zip"], "category": "public.app-category.developer-tools", "notarize": false,
-      "hardenedRuntime": false, "entitlements": "build/entitlements.mac.plist", "entitlementsInherit": "build/entitlements.mac.plist" }
+    "asarUnpack": [
+      "node_modules/sharp/**/*",
+      "node_modules/@img/**/*"
+    ],
+    "files": [
+      "dist/**/*",
+      "package.json"
+    ],
+    "extraResources": [
+      {
+        "from": "../frontend/dist-desktop",
+        "to": "renderer"
+      },
+      {
+        "from": "dist-native",
+        "to": "."
+      }
+    ],
+    "linux": {
+      "target": [
+        "AppImage",
+        "deb"
+      ],
+      "category": "Development",
+      "syncDesktopName": true,
+      "maintainer": "PangeaRSEdit contributors"
+    },
+    "deb": {
+      "packageName": "pangea-rs-edit"
+    },
+    "win": {
+      "target": [
+        "nsis"
+      ]
+    },
+    "mac": {
+      "target": [
+        "dmg",
+        "zip"
+      ],
+      "category": "public.app-category.developer-tools",
+      "notarize": false,
+      "hardenedRuntime": false,
+      "entitlements": "build/entitlements.mac.plist",
+      "entitlementsInherit": "build/entitlements.mac.plist"
+    }
   }
 }

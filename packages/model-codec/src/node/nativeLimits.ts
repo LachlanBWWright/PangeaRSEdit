@@ -11,8 +11,13 @@ const limits: Readonly<Record<string, { joints: number; clips: number; keys: num
   billyfrontier: { joints: 30, clips: 40, keys: 60 },
 };
 
+export function nativeSkeletonLimits(target: string) {
+  const limit = Object.hasOwn(limits, target) ? limits[target] : undefined;
+  return limit ? { ...limit, eventsPerClip: 30 } : undefined;
+}
+
 export function validateNativeSkeleton(skeleton: BG3DSkeleton | undefined, target: string): Result<void, string> {
-  const limit = limits[target];
+  const limit = nativeSkeletonLimits(target);
   if (!limit) return err(`Unknown native model target: ${target}`);
   if (!skeleton) return ok(undefined);
   if (skeleton.numAnims < 1 || skeleton.animations.length < 1)
@@ -21,8 +26,8 @@ export function validateNativeSkeleton(skeleton: BG3DSkeleton | undefined, targe
     return err(`${target} supports at most ${limit.joints} skeleton joints. Simplify the rig before importing.`);
   if (Math.max(skeleton.numAnims, skeleton.animations.length) > limit.clips)
     return err(`${target} supports at most ${limit.clips} animation clips. Remove unused clips before importing.`);
-  if (skeleton.animations.some((animation) => Math.max(animation.numAnimEvents, animation.events.length) > 30))
-    return err(`${target} supports at most 30 events per animation clip. Remove unused events before importing.`);
+  if (skeleton.animations.some((animation) => Math.max(animation.numAnimEvents, animation.events.length) > limit.eventsPerClip))
+    return err(`${target} supports at most ${limit.eventsPerClip} events per animation clip. Remove unused events before importing.`);
   if (skeleton.animations.some((animation) => Object.values(animation.keyframes).some((keys) => keys.length > limit.keys)))
     return err(`${target} supports at most ${limit.keys} animation keys per bone. Simplify the animation before importing.`);
   return ok(undefined);

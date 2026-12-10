@@ -4,6 +4,7 @@ import type { DesktopBridge } from "@pangea/desktop-contracts";
 const boundary = vi.hoisted(() => ({
   expose: vi.fn<(name: string, bridge: DesktopBridge) => void>(),
   invoke: vi.fn(async () => ({ ok: true, value: undefined })),
+  send: vi.fn(),
   on: vi.fn<(channel: string, listener: (event: unknown, payload: unknown) => void) => void>(),
   removeListener: vi.fn(),
 }));
@@ -19,9 +20,17 @@ describe("sandbox preload bridge", () => {
   it("exposes the restricted bridge and forwards requests on its fixed channel", async () => {
     const [name, bridge] = boundary.expose.mock.calls[0] ?? [];
     expect(name).toBe("pangeaDesktop");
-    expect(Object.keys(bridge ?? {}).sort()).toEqual(["onAssetProgress", "onCommand", "onGameRun", "onProjectChange", "onTransfer", "platform", "request", "security"]);
+    expect(Object.keys(bridge ?? {}).sort()).toEqual(["onAssetProgress", "onCommand", "onGameRun", "onLevelAuthoring",
+      "onProjectChange", "onTransfer", "platform", "replyLevelAuthoring", "request", "security"]);
     await bridge?.request({ operation: "host.info" });
     expect(boundary.invoke).toHaveBeenCalledWith("pangea:request", { operation: "host.info" });
+  });
+
+  it("sends authoring replies on the fixed response channel", () => {
+    const bridge = boundary.expose.mock.calls[0]?.[1];
+    const reply = { id: "example", result: { ok: true, value: null } };
+    bridge?.replyLevelAuthoring?.(reply);
+    expect(boundary.send).toHaveBeenCalledExactlyOnceWith("pangea:level-authoring-result", reply);
   });
 
   it.each([["project", "pangea:project-change"], ["transfer", "pangea:transfer"], ["command", "pangea:command"], ["run", "pangea:game-runs"], ["asset", "pangea:asset-progress"]])("forwards %s payloads without leaking the Electron event and unsubscribes precisely", (event, expectedChannel) => {

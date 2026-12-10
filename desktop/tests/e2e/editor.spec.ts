@@ -60,7 +60,7 @@ test("desktop starts securely, binds a folder, saves a custom level, and reopens
   const external = await ResultAsync.fromPromise(fs.readFile(path.join(folder, "external-note.txt"), "utf8"), () => "Cannot read external edit");
   expect(external.isOk() && external.value).toBe("Keep this external edit");
   await expect(page.getByRole("menu")).not.toBeVisible();
-  await page.getByRole("button", { name: "←New Map", exact: true }).click();
+  await page.getByRole("button", { name: "New map", exact: true }).click();
   await page.getByRole("button", { name: "Yes, go back", exact: true }).click();
   await page.getByRole("button", { name: "Create Blank Level", exact: true }).first().click();
   await expect(page.getByLabel("Unsaved changes", { exact: true })).toBeVisible();

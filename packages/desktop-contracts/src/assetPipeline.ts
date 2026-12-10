@@ -42,6 +42,7 @@ export type AssetImportResult = z.infer<typeof assetImportResultSchema>;
 export const assetProgressSchema = z.object({ id: assetIdSchema, stage: z.string(), message: z.string() });
 export const assetPipelineRequests = [
   z.object({ operation: z.literal("assets.list") }),
+  z.object({ operation: z.literal("assets.inspect-skeleton"), id: assetIdSchema }),
   z.object({ operation: z.literal("assets.pending") }),
   z.object({ operation: z.literal("assets.preview"), id: assetIdSchema, revision: z.string().uuid().optional() }),
   z.object({ operation: z.literal("assets.import"), name: z.string().min(1).max(120), mode: z.enum(["managed", "external"]).default("managed"), recipe: assetImportRecipeSchema.optional() }),

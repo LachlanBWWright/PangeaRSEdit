@@ -9,6 +9,7 @@ import type { BG3DGeometry, BG3DGroup, BG3DParseResult } from "@/modelParsers/pa
 import { SCRIPTING_CONTRACT } from "./scriptContract";
 import { convertGltfAsset } from "./scriptAssetConversion";
 import { nativeModelObjectCount } from "./scriptNativeModelObjects";
+import { validateScriptWav } from "./scriptAudioAssets";
 import type {
   ScriptCustomObjectDefinition,
   ScriptWorkspaceState,
@@ -17,7 +18,7 @@ import type {
 const MAX_ASSET_BYTES = 16 * 1024 * 1024;
 
 interface ParsedAsset {
-  readonly kind: "bg3d" | "3dmf" | "shapes" | "skeleton" | "gltf";
+  readonly kind: "bg3d" | "3dmf" | "shapes" | "skeleton" | "gltf" | "wav";
   readonly objectCount?: number;
   readonly animationCount?: number;
   readonly jointCount?: number;
@@ -128,13 +129,14 @@ function toArrayBuffer(bytes: Uint8Array): ArrayBuffer {
   return Uint8Array.from(bytes).buffer;
 }
 
-function assetKind(path: string): "bg3d" | "3dmf" | "shapes" | "skeleton" | "gltf" | null {
+function assetKind(path: string): ParsedAsset["kind"] | null {
   const lowerPath = path.toLowerCase();
   if (lowerPath.endsWith(".bg3d")) return "bg3d";
   if (lowerPath.endsWith(".3dmf")) return "3dmf";
   if (lowerPath.endsWith(".shapes")) return "shapes";
   if (lowerPath.endsWith(".skeleton") || lowerPath.endsWith(".skeleton.rsrc")) return "skeleton";
   if (lowerPath.endsWith(".gltf") || lowerPath.endsWith(".glb")) return "gltf";
+  if (lowerPath.endsWith(".wav")) return "wav";
   return null;
 }
 
@@ -148,6 +150,7 @@ function validateAssetBytes(path: string, bytes: Uint8Array): Result<ParsedAsset
   if (kind === "gltf") {
     return err(`glTF assets require asynchronous conversion preflight: ${path}`);
   }
+  if (kind === "wav") return validateScriptWav(path, bytes).map(() => ({ kind }));
 
   const buffer = toArrayBuffer(bytes);
   if (kind === "skeleton") {
@@ -280,7 +283,7 @@ function validateDefinitionAssets(
       continue;
     }
     const isAllowedKind =
-      parsed.value.kind !== "gltf" &&
+      parsed.value.kind !== "gltf" && parsed.value.kind !== "wav" &&
       (allowedKinds === null || allowedKinds.includes(parsed.value.kind));
     if (allowedKinds !== null && !isAllowedKind) {
       errors.push(
@@ -322,7 +325,7 @@ async function validateDefinitionAssetsAsync(
     }
     parsedAssets.set(path, parsed.value);
     const isAllowedKind =
-      parsed.value.kind !== "gltf" &&
+      parsed.value.kind !== "gltf" && parsed.value.kind !== "wav" &&
       (allowedKinds === null || allowedKinds.includes(parsed.value.kind));
     if (allowedKinds !== null && !isAllowedKind) {
       errors.push(

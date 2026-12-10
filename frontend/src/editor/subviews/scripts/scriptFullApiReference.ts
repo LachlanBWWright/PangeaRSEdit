@@ -41,6 +41,11 @@ export function buildFullApiReference(state: ScriptWorkspaceState): string {
     "Methods take (self, ctx). Keep per-instance state in pangea.object.state(self.handle). Context snapshots are read-only.", "",
     ...SCRIPTING_CONTRACT.objectEvents.flatMap((event) => [
       `### ${event.handler}`, "", `Signature: \`${event.handler}(self: ObjectBehaviorSelf, ctx: ${objectEventContextType(event.id)})\`. Returns: nil.`, "",
+      ...(event.id === "animationEvent" ? [
+        state.context.gameId === "MightyMike-Android"
+          ? "Mighty Mike Shapes animations emit onAnimationComplete. They do not emit skeletal markers."
+          : "Skeletal events arrive in playback order after the native animation update. Use animationEventType to distinguish stop, loop, and other native events.", "",
+      ] : []),
       `Event: \`${event.id}\`; phase: \`${event.applicationPhase}\`; state: \`${event.statePolicy}\`; cleanup: \`${event.cleanup}\`; invalidates handle: ${event.invalidatesHandle}.`, "",
     ]),
     "## Types for the selected game", "",

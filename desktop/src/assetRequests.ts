@@ -9,6 +9,7 @@ import { atomicWrite, failure, io, parseJson, statOrMissing } from "./files.ts";
 import { startProcess } from "./processes.ts";
 import { exportPortableAssets, importPortableAssets } from "./assetPortable.ts";
 import { importReversibleAssets, undoAssetImport } from "./assetImportTransaction.ts";
+import { inspectAssetSkeleton } from "./assetSkeleton.ts";
 
 const blenderSettingsSchema = z.object({ executable: z.string().min(1) });
 const settingsPath = () => path.join(app.getPath("userData"), "blender-preferences.json");
@@ -35,6 +36,7 @@ export async function handleAssetRequest(request: HostRequest, project: ProjectS
   const requestRoot = project.folder();
   switch (request.operation) {
     case "assets.list": return store.list();
+    case "assets.inspect-skeleton": return inspectAssetSkeleton(project, request.id);
     case "assets.pending": return ok(store.pendingImports());
     case "assets.export-bundle": {
       const root = project.folder();

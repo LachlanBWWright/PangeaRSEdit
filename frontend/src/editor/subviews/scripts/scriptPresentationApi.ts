@@ -16,7 +16,7 @@ export const PRESENTATION_APIS: ApiFunction[] = [
   { name: "pangea.dialogue.start", description: "Starts a nonmodal native conversation; completion and choice results reach onDialogueResult.", parameters: [{ name: "id", type: "string" }, options], returnType: "PresentationResult" },
   { name: "pangea.dialogue.cancel", description: "Cancels a conversation and stops its owned voice.", parameters: [handle], returnType: "PresentationResult" },
   { name: "pangea.dialogue.isActive", description: "Checks whether a conversation is active.", parameters: [handle], returnType: "boolean" },
-  { name: "pangea.audio.play", description: "Plays a named native sound; positional support is reported per game.", parameters: [{ name: "id", type: "string" }, options], returnType: "PresentationResult" },
+  { name: "pangea.audio.play", description: "Plays a named native sound or an imported WAV using custom.<id>. Imported sounds support looping. Positional support is reported per game.", parameters: [{ name: "id", type: "string" }, options], returnType: "PresentationResult" },
   { name: "pangea.audio.stop", description: "Stops a script-owned sound without stopping a native sound that reused its channel.", parameters: [handle], returnType: "PresentationResult" },
   { name: "pangea.audio.isActive", description: "Checks whether an owned sound remains active.", parameters: [handle], returnType: "boolean" },
   { name: "pangea.effects.burst", description: "Emits a bounded cosmetic native effect without gameplay damage.", parameters: [{ name: "id", type: "string" }, options], returnType: "PresentationResult" },

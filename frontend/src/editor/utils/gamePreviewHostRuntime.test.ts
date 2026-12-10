@@ -87,6 +87,23 @@ describe("startGamePreview", () => {
     vi.useRealTimers();
   });
 
+  it("does not resize an already matching drawing surface or broadcast resize each frame", async () => {
+    const canvas = createCanvas();
+    const setCanvasSize = vi.fn();
+    vi.mocked(loadPreviewRuntime).mockImplementationOnce(async (module) => {
+      module.setCanvasSize = setCanvasSize;
+      return ok(vi.fn());
+    });
+    const dispatch = vi.spyOn(window, "dispatchEvent");
+    const cleanup = startGamePreview(startOptions(canvas));
+
+    await vi.advanceTimersByTimeAsync(500);
+
+    expect(dispatch.mock.calls.filter(([event]) => event.type === "resize")).toHaveLength(2);
+    expect(setCanvasSize).not.toHaveBeenCalled();
+    cleanup();
+  });
+
   it.each([7, 8])("starts run %i with reusable asset URLs and restores globals on cleanup", async (runToken) => {
     const canvas = createCanvas();
     const previousModule = {

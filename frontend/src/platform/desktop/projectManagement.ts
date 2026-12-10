@@ -5,7 +5,7 @@ import { readProjectFiles } from "./projectLoad";
 
 export type LevelAction = "rename" | "duplicate" | "delete" | "up" | "down";
 
-export async function changeProjectLevel(project: ProjectSnapshot, id: string, action: LevelAction, name: string) {
+export async function changeProjectLevel(project: ProjectSnapshot, id: string, action: LevelAction, name: string, agent?: true) {
   const levels = [...project.manifest.levels];
   const index = levels.findIndex((level) => level.id === id);
   const level = levels[index];
@@ -47,6 +47,8 @@ export async function changeProjectLevel(project: ProjectSnapshot, id: string, a
     return retained.length ? [{ ...binding, levels: retained }] : [];
   });
   const saved = await desktopRequest({ operation: "project.save", revision: project.revision,
-    manifest: { ...project.manifest, levels, ...(assetBindings ? { assetBindings } : {}) }, files, removed }, projectSnapshotSchema);
+    manifest: { ...project.manifest, levels, ...(assetBindings ? { assetBindings } : {}) }, files, removed,
+    ...(agent ? { agentFolder: project.folder } : {}),
+  }, projectSnapshotSchema);
   return saved.isErr() ? err(saved.error.message) : ok(saved.value);
 }

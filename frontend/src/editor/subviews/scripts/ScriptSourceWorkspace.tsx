@@ -13,6 +13,7 @@ import { desktopBridge } from "@/platform/desktop/client";
 import { DesktopScriptSource } from "@/platform/desktop/DesktopScriptSource";
 import { ScriptModuleDependencies } from "./ScriptModuleDependencies";
 import { ScriptSourceScope } from "./ScriptSourceScope";
+import { ScriptAudioAssetsPanel } from "./ScriptAudioAssetsPanel";
 
 export function ScriptSourceWorkspace({ workspace, update, onError, location }: {
   workspace: ScriptWorkspaceState; update: UpdateScriptWorkspace;
@@ -38,6 +39,7 @@ export function ScriptSourceWorkspace({ workspace, update, onError, location }: 
       <button type="button" className="text-left text-xs text-slate-400" onClick={() => setShowGenerated(!showGenerated)} aria-expanded={showGenerated}>Generated output ({generated.length})</button>
       {showGenerated && <div className="grid gap-1">{generated.map((path) => <button key={path} type="button" className="break-all py-1 text-left text-xs text-slate-400 hover:text-white" onClick={() => update((state) => setScriptActiveFile(state, path))}>{path.replace("Data/Scripts/dist/", "")}</button>)}</div>}
       <ScriptLibraryTools workspace={workspace} update={update} />
+      <ScriptAudioAssetsPanel workspace={workspace} update={update} onError={onError} />
     </aside>
     <div className="grid content-start gap-5 min-w-0">
       {active && <ScriptSourceScope workspace={workspace} path={active.path} update={update} />}

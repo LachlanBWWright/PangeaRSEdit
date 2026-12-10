@@ -6,6 +6,7 @@ import { z } from "zod";
 import type { AssetImportRecipe, GameId, HostError } from "@pangea/desktop-contracts";
 import { failure, io } from "./files.ts";
 import { exportBlend } from "./blenderConversion.ts";
+import { nativeModelTarget } from "./assetAuthoringProfile.ts";
 
 export interface AssetConversionProgress {
   stage: "blender" | "convert" | "preview" | "complete";
@@ -32,10 +33,6 @@ export interface ConvertedAsset {
   warnings: readonly string[];
   materials: { index: number; name: string }[];
 }
-const targets: Record<GameId, string | null> = {
-  OttoMatic: "ottomatic", Bugdom: "bugdom", Bugdom2: "bugdom2", Nanosaur: "nanosaur",
-  Nanosaur2: "nanosaur2", CroMagRally: "cromag", BillyFrontier: "billyfrontier", MightyMike: null,
-};
 const inspectionSchema = z.object({ animations: z.array(z.object({ name: z.string(), events: z.array(z.object({
   time: z.number(), type: z.number(), value: z.number(),
 })).optional() })),
@@ -61,7 +58,7 @@ async function preserveNative(input: string, modelPath: string, skeletonPath: st
   selectedSkeleton: string | undefined, game: GameId): Promise<Result<{ files: readonly string[]; warnings: readonly string[] }, HostError>> {
   const loaded = await readNativeAsset(input, { skeleton: selectedSkeleton });
   if (loaded.isErr()) return err(failure(loaded.error, "conversion"));
-  const target = targets[game];
+  const target = nativeModelTarget(game)?.target;
   if (!target) return err(failure("This game does not support 3D models", "unsupported"));
   const validated = validateNativeSkeleton(loaded.value.parsed.skeleton, target);
   if (validated.isErr()) return err(failure(validated.error, "conversion"));
@@ -77,15 +74,15 @@ async function preserveNative(input: string, modelPath: string, skeletonPath: st
 
 export async function convertAsset(options: AssetConversionOptions): Promise<Result<ConvertedAsset, HostError>> {
   if (options.signal.aborted) return cancelled();
-  const target = targets[options.game];
-  if (!target) return err(failure("Mighty Mike uses Shapes assets rather than 3D models", "unsupported"));
+  const model = nativeModelTarget(options.game);
+  if (!model) return err(failure("Mighty Mike uses Shapes assets rather than 3D models", "unsupported"));
+  const { target, format } = model;
   const created = await io(() => fs.mkdir(options.stagingDirectory, { recursive: true }), "Cannot create conversion staging directory");
   if (created.isErr()) return err(created.error);
   const prepared = await prepareInput(options);
   if (prepared.isErr()) return err(prepared.error);
   if (options.signal.aborted) return cancelled();
   const input = prepared.value;
-  const format = options.game === "Bugdom" || options.game === "Nanosaur" ? "3dmf" : "bg3d";
   const modelPath = path.join(options.stagingDirectory, `model.${format}`);
   const skeletonPath = path.join(options.stagingDirectory, "model.skeleton.rsrc");
   const previewPath = path.join(options.stagingDirectory, "preview.glb");

@@ -13,6 +13,8 @@ const bridge: DesktopBridge = {
   onProjectChange: (listener) => subscribe("pangea:project-change", listener),
   onTransfer: (listener) => subscribe("pangea:transfer", listener),
   onCommand: (listener) => subscribe("pangea:command", listener),
+  onLevelAuthoring: (listener) => subscribe("pangea:level-authoring", listener),
+  replyLevelAuthoring: (value) => ipcRenderer.send("pangea:level-authoring-result", value),
   onGameRun: (listener) => subscribe("pangea:game-runs", listener),
   onAssetProgress: (listener) => subscribe("pangea:asset-progress", listener),
 };

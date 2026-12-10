@@ -60,6 +60,7 @@ export const PRESENTATION_DECLARATIONS = [
   "---@field attachedEffects boolean",
   "---@field modalDialogue boolean",
   "---@field loopingAudio boolean",
+  "---@field customAudio boolean",
   "---@field sounds string[]",
   "---@field players integer",
   "---@field effects string[]",

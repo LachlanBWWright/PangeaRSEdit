@@ -9,10 +9,13 @@ import { APP_ORIGIN, registerRendererProtocol } from "./protocol.ts";
 import { ProjectWatcher } from "./projectWatcher.ts";
 import { PackStore } from "./packStore.ts";
 import { readBlenderExecutable } from "./assetRequests.ts";
-import { Result } from "neverthrow";
+import { err, Result } from "neverthrow";
 import { EnginePreview } from "./enginePreview.ts";
 import { readWindowState, rememberWindowState, type WindowState } from "./windowState.ts";
 import { handleWindowFailures } from "./windowFailures.ts";
+import { createLevelAuthoringBridge } from "./levelAuthoringBridge.ts";
+import { registerLevelMcpTools } from "./levelMcpTools.ts";
+import { startLevelMcp } from "./levelMcp.ts";
 
 protocol.registerSchemesAsPrivileged([{ scheme: "pangea", privileges: {
   standard: true, secure: true, supportFetchAPI: true, stream: true,
@@ -63,11 +66,25 @@ async function start() {
     }
     if (dirty && ["project.open", "project.create", "project.reopen", "project.restore", "project.copy", "packs.import", "packs.export"].includes(parsed.data.operation))
       return { ok: false, error: failure("Save or discard current project edits before changing projects", "dirty") };
+    if (parsed.data.operation === "project.save" && parsed.data.agentFolder) {
+      if (dirty) return { ok: false, error: failure("Save or discard editor changes before editing through MCP.", "dirty") };
+      if (project.folder() !== parsed.data.agentFolder)
+        return { ok: false, error: failure("The active project changed.", "conflict") };
+    }
     const result = await handleRequest(parsed.data, project, games, owner, (value) => { dirty = value; }, packs, engine);
     return result.isOk() ? { ok: true, value: result.value } : { ok: false, error: result.error };
   });
   Menu.setApplicationMenu(null);
   createWindow();
+  const stopMcp = startLevelMcp(() => {
+    const authorLevel = createLevelAuthoringBridge(() => window);
+    return (server) => registerLevelMcpTools(server, async (request, writes) => {
+      const owner = window;
+      if (!owner || owner.isDestroyed()) return err(failure("Open the editor window first.", "unavailable"));
+      if (writes && dirty) return err(failure("Save or discard editor changes before editing through MCP.", "dirty"));
+      return handleRequest(request, project, games, owner, (value) => { dirty = value; }, packs, engine);
+    }, authorLevel);
+  });
   const watcher = new ProjectWatcher(project, (snapshot) => {
     if (window && !window.isDestroyed()) window.webContents.send("pangea:project-change", snapshot);
   });
@@ -81,7 +98,7 @@ async function start() {
       void engine.shutdown().then(() => { engineStopped = true; app.quit(); });
       return;
     }
-    watcher.close(); clearInterval(assetWatcher); project.assets.cancel();
+    stopMcp?.(); watcher.close(); clearInterval(assetWatcher); project.assets.cancel();
   });
   app.on("activate", () => { if (!window) createWindow(); });
 }
