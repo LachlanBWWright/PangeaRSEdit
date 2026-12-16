@@ -24,6 +24,7 @@ export async function handlePackRequest(request: PackRequest, packs: PackStore, 
       request.includeEditableProject ?? false, request.includeAuthoringSources ?? false, blender.value);
   }
   if (request.operation === "packs.open") {
+    if (request.file) return packs.open(request.file);
     const chosen = await io(() => dialog.showOpenDialog(window, { title: "Open playable level pack", properties: ["openFile"],
       filters: [{ name: "Pangea playable pack", extensions: ["pangeapack"] }] }), "Cannot choose pack");
     if (chosen.isErr()) return err(chosen.error);
@@ -31,6 +32,7 @@ export async function handlePackRequest(request: PackRequest, packs: PackStore, 
     if (chosen.value.canceled || !file) return err(failure("Pack selection cancelled", "cancelled"));
     return packs.open(file);
   }
+  if (request.folder) return packs.importProject(request.id, request.folder, project);
   const chosen = await io(() => dialog.showOpenDialog(window, { title: "Import editable pack project into an empty folder", properties: ["openDirectory", "createDirectory"] }), "Cannot choose import folder");
   if (chosen.isErr()) return err(chosen.error);
   const folder = chosen.value.filePaths[0];

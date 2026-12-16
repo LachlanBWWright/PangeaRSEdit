@@ -2,11 +2,13 @@ import type { Server } from "@modelcontextprotocol/sdk/server/index.js";
 import { CallToolRequestSchema, ListToolsRequestSchema } from "@modelcontextprotocol/sdk/types.js";
 import { err, ok, type Result } from "neverthrow";
 import { z } from "zod";
-import { assetImportRecipeSchema, gameIdSchema, hostRequestSchema, levelAuthoring, relativePathSchema, scriptStateQuerySchema, type HostError, type HostRequest,
-  type LevelAuthoringName } from "@pangea/desktop-contracts";
+import { assetImportRecipeSchema, gameIdSchema, hostRequestSchema, levelAuthoring, relativePathSchema, scriptStateQuerySchema, spriteAssetSchema,
+  spriteFrameSchema, type HostError, type HostRequest, type LevelAuthoringName } from "@pangea/desktop-contracts";
 import { failure } from "./files.ts";
 import { describeAssetAuthoring } from "./assetAuthoringProfile.ts";
 import { preflightGlbModel } from "./assetPreflight.ts";
+import { decodePortableAssets, encodeBinaryPreview, encodedPortableAssetsSchema, encodeExportedBundle } from "./levelMcpAssetBundles.ts";
+import { decodeBase64Files, encodeSpriteRead, MAX_MCP_BASE64_LENGTH, paginate } from "./levelMcpSpritesAndPacks.ts";
 
 const glbBase64 = z.base64().max(3 * 1024 * 1024);
 const referenceBytes = z.object({ path: relativePathSchema, bytes: z.instanceof(Uint8Array) });
@@ -15,8 +17,7 @@ type Run = (args: unknown) => Promise<Result<unknown, HostError>>;
 type HostRun = (request: HostRequest, writes: boolean) => ReturnType<Run>;
 type EditorRun = (name: LevelAuthoringName, args: unknown) => ReturnType<Run>;
 
-function tool<T extends z.ZodRawShape>(description: string, schema: z.ZodObject<T>,
-  run: (data: z.output<z.ZodObject<T>>) => ReturnType<Run>) {
+function tool<S extends z.ZodType>(description: string, schema: S, run: (data: z.output<S>) => ReturnType<Run>) {
   const inputSchema = { ...z.toJSONSchema(schema, { io: "input" }), type: "object" };
   return {
     description, inputSchema,
@@ -27,12 +28,66 @@ function tool<T extends z.ZodRawShape>(description: string, schema: z.ZodObject<
   };
 }
 
+function parseHost(host: HostRun, body: Record<string, unknown>, writes = false): ReturnType<Run> {
+  const request = hostRequestSchema.safeParse(body);
+  return request.success ? host(request.data, writes) : Promise.resolve(err(failure("Invalid desktop operation", "invalid")));
+}
+
+function importBundleTool(host: HostRun, operation: "assets.import-bundle" | "assets.import-reversible", description: string) {
+  return tool(description, encodedPortableAssetsSchema, (args) => {
+    const bundle = decodePortableAssets(args);
+    return bundle.isErr() ? Promise.resolve(err(bundle.error)) : parseHost(host, { operation, attachment: bundle.value }, true);
+  });
+}
+
 function hostTool<T extends z.ZodRawShape>(host: HostRun, operation: HostRequest["operation"],
   description: string, schema: z.ZodObject<T>, writes = false) {
   return tool(description, schema, (args) => {
     const request = hostRequestSchema.safeParse({ ...args, operation });
     return request.success ? host(request.data, writes) : Promise.resolve(err(failure("Invalid desktop operation", "invalid")));
   });
+}
+
+const pageArgs = { offset: z.number().int().nonnegative().default(0), limit: z.number().int().min(1).max(100).default(50) };
+const absolutePath = z.string().min(1).max(4096);
+const packId = z.string().regex(/^[a-f0-9]{64}$/);
+const base64File = z.object({ path: z.string().min(1).max(240), base64: z.base64().max(MAX_MCP_BASE64_LENGTH) });
+const spriteAction = z.discriminatedUnion("action", [
+  z.object({ action: z.literal("list"), ...pageArgs }),
+  z.object({ action: z.literal("read"), id: z.uuid() }),
+  z.object({ action: z.literal("link"), nativePath: spriteAssetSchema.shape.nativePath, shapeIndex: spriteAssetSchema.shape.shapeIndex,
+    name: spriteAssetSchema.shape.name, mode: z.enum(["managed", "external"]).default("managed"),
+    imagePath: absolutePath, metadataPath: absolutePath.optional(), authoringPath: absolutePath.optional() }),
+  z.object({ action: z.literal("commit"), id: z.uuid(), fingerprint: z.string().regex(/^[a-f0-9]{64}$/), revision: z.string().min(1).max(128),
+    files: z.array(base64File).min(1).max(3), frames: z.array(spriteFrameSchema).max(65536) }),
+]);
+const packAction = z.discriminatedUnion("action", [
+  z.object({ action: z.literal("list"), ...pageArgs }),
+  z.object({ action: z.literal("open"), file: absolutePath }),
+  z.object({ action: z.literal("play"), id: packId, levelId: z.string().regex(/^[a-zA-Z0-9_-]{1,80}$/) }),
+  z.object({ action: z.literal("import"), id: packId, folder: absolutePath }),
+  z.object({ action: z.literal("remove"), id: packId }),
+]);
+
+function runSprites(host: HostRun, args: z.output<typeof spriteAction>): ReturnType<Run> {
+  switch (args.action) {
+    case "list": return parseHost(host, { operation: "sprites.list" }).then((result) => result.andThen((value) => paginate(value, args.offset, args.limit)));
+    case "read": return parseHost(host, { operation: "sprites.read", id: args.id }).then((result) => result.andThen(encodeSpriteRead));
+    case "link": return parseHost(host, { operation: "sprites.link", nativePath: args.nativePath, shapeIndex: args.shapeIndex, name: args.name,
+      mode: args.mode, imagePath: args.imagePath, metadataPath: args.metadataPath ?? null, authoringPath: args.authoringPath ?? null }, true);
+    case "commit": return parseHost(host, { operation: "sprites.commit", id: args.id, fingerprint: args.fingerprint, revision: args.revision,
+      files: decodeBase64Files(args.files), frames: args.frames }, true);
+  }
+}
+
+function runPacks(host: HostRun, args: z.output<typeof packAction>): ReturnType<Run> {
+  switch (args.action) {
+    case "list": return parseHost(host, { operation: "packs.list" }).then((result) => result.andThen((value) => paginate(value, args.offset, args.limit)));
+    case "open": return parseHost(host, { operation: "packs.open", file: args.file });
+    case "play": return parseHost(host, { operation: "packs.play", id: args.id, levelId: args.levelId });
+    case "import": return parseHost(host, { operation: "packs.import", id: args.id, folder: args.folder }, true);
+    case "remove": return parseHost(host, { operation: "packs.remove", id: args.id }, true);
+  }
 }
 
 export function registerLevelMcpTools(server: Server, host: HostRun, editor: EditorRun) {
@@ -68,8 +123,14 @@ export function registerLevelMcpTools(server: Server, host: HostRun, editor: Edi
       levelAuthoring.replace_level_script_bindings, (args) => editor("replace_level_script_bindings", args)),
     add_level_geometry: tool("Add a native fence, water polygon, or spline from ordered world-space X/Z points.",
       levelAuthoring.add_level_geometry, (args) => editor("add_level_geometry", args)),
+    list_level_geometry: tool("Read a page of a saved level's fences, water polygons, or splines. Offset and indices are zero-based.",
+      levelAuthoring.list_level_geometry, (args) => editor("list_level_geometry", args)),
+    remove_level_geometry: tool("Remove a fence, water polygon, or spline by its zero-based index and save the level.",
+      levelAuthoring.remove_level_geometry, (args) => editor("remove_level_geometry", args)),
     define_custom_object: tool("Create or update a custom object definition. Link it to a Lua source and optionally a project model asset.",
       levelAuthoring.define_custom_object, (args) => editor("define_custom_object", args)),
+    delete_custom_object_definition: tool("Delete a custom object definition. Fails while any level still places or replaces with it.",
+      levelAuthoring.delete_custom_object_definition, (args) => editor("delete_custom_object_definition", args)),
     place_custom_object: tool("Place an existing custom object at a world-space position and save the level.",
       levelAuthoring.place_custom_object, (args) => editor("place_custom_object", args)),
     move_custom_object_placement: tool("Move an existing custom object placement to a new world-space position.",
@@ -114,6 +175,28 @@ export function registerLevelMcpTools(server: Server, host: HostRun, editor: Edi
     inspect_playtest_lua_state: hostTool(host, "games.script-state", "Read a page of a live object's Lua state. Use its handle from inspect_playtest_objects.",
       scriptStateQuerySchema.extend({ id: z.uuid() })),
     stop_playtest: hostTool(host, "games.stop", "Stop a native game run by ID.", id),
+    open_project: hostTool(host, "project.reopen", "Open a project folder by absolute path. Fails while editor changes are unsaved.",
+      z.object({ folder: z.string().min(1).max(4096) }), true),
+    create_project: hostTool(host, "project.create", "Create a project for a game in an empty folder. Supply folder, name and game ID.",
+      z.object({ folder: z.string().min(1).max(4096), name: z.string().min(1).max(120), game: gameIdSchema }), true),
+    copy_project: hostTool(host, "project.copy", "Save the open project as a copy in an empty folder. Supply the current revision from inspect_project.",
+      z.object({ folder: z.string().min(1).max(4096), revision: z.string().min(1) }), true),
+    undo_model_asset: hostTool(host, "assets.undo", "Undo the last change to a project model asset.", id, true),
+    duplicate_model_asset: hostTool(host, "assets.duplicate", "Duplicate a project model asset under a new name.",
+      id.extend({ name: z.string().min(1).max(120) }), true),
+    preview_model_asset: tool("Read a project model asset's preview image as base64 PNG, optionally from a specific revision.",
+      id.extend({ revision: z.uuid().optional() }), (args) => parseHost(host, { operation: "assets.preview", ...args }).then((result) => result.andThen(encodeBinaryPreview))),
+    undo_model_import: hostTool(host, "assets.undo-import", "Undo a reversible asset bundle import by its import ID.", id, true),
+    export_asset_bundle: tool("Export project model assets as a portable bundle. Each file is returned as base64.",
+      z.object({ ids: z.array(z.uuid()).min(1).max(512), includeSources: z.boolean().default(false) }),
+      (args) => parseHost(host, { operation: "assets.export-bundle", ...args }).then((result) => result.andThen(encodeExportedBundle))),
+    import_asset_bundle: importBundleTool(host, "assets.import-bundle", "Import a portable asset bundle with base64 files into the open project."),
+    import_reversible_asset_bundle: importBundleTool(host, "assets.import-reversible",
+      "Import a portable asset bundle with base64 files so the import can be undone by its import ID."),
+    sprites: tool("Work with sprite assets. action: list (paged), read (image as base64), link (PNG and optional JSON from absolute paths), commit (base64 files and frames).",
+      spriteAction, (args) => runSprites(host, args)),
+    packs: tool("Work with playable level packs. action: list (paged), open (.pangeapack path), play (launches a level), import (into an empty folder), remove.",
+      packAction, (args) => runPacks(host, args)),
   }));
   server.setRequestHandler(ListToolsRequestSchema, () => ({
     tools: [...tools].map(([name, { description, inputSchema }]) => ({ name, description, inputSchema: { ...inputSchema, type: "object" } })),

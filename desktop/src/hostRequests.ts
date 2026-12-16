@@ -65,15 +65,16 @@ export async function handleRequest(request: HostRequest, project: ProjectStore,
     case "project.reopen": return project.reopen(request.folder);
     case "project.external": return openProjectExternal(project.folder(), request.path, request.action, request.line);
     case "project.copy": {
-      const selected = await chooseFolder(window, "Save project as — choose an empty folder");
+      const selected = await folderOrChoose(request.folder, window, "Save project as — choose an empty folder");
       return selected.isErr() ? err(selected.error) : project.copy(selected.value, request.revision);
     }
-    case "project.open":
+    case "project.open": {
+      const selected = await chooseFolder(window, "Open project folder");
+      return selected.isErr() ? err(selected.error) : project.open(selected.value);
+    }
     case "project.create": {
-      const selected = await chooseFolder(window, request.operation === "project.open" ? "Open project folder" : "Choose project folder");
-      if (selected.isErr()) return err(selected.error);
-      return request.operation === "project.open" ? project.open(selected.value)
-        : project.create(selected.value, request.name, request.game);
+      const selected = await folderOrChoose(request.folder, window, "Choose project folder");
+      return selected.isErr() ? err(selected.error) : project.create(selected.value, request.name, request.game);
     }
     case "project.inspect": return project.inspect();
     case "project.read": return project.read(request.paths);
@@ -105,6 +106,10 @@ export async function handleRequest(request: HostRequest, project: ProjectStore,
     case "host.close": return err(failure("Close requires the owning window", "forbidden"));
     case "host.info": return ok({ platform: process.platform, arch: process.arch });
   }
+}
+
+function folderOrChoose(folder: string | undefined, window: BrowserWindow, title: string): Promise<Result<string, HostError>> {
+  return folder ? Promise.resolve(ok(folder)) : chooseFolder(window, title);
 }
 
 async function chooseFolder(window: BrowserWindow, title: string): Promise<Result<string, HostError>> {

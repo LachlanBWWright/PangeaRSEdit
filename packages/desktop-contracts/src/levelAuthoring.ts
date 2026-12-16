@@ -8,6 +8,7 @@ const index = z.number().int().nonnegative();
 const position = z.object({ x: z.number(), y: z.number(), z: z.number() });
 const target = { levelId, revision };
 const luaPath = z.string().max(240).regex(/^Data\/Scripts\/(?:[\w-]+\/)*[\w-][\w.-]*\.lua$/);
+const geometryKind = z.enum(["fence", "water", "spline"]);
 
 export const levelAuthoring = {
   describe_level_authoring: z.object({ revision }),
@@ -32,7 +33,10 @@ export const levelAuthoring = {
   replace_level_script_bindings: z.object({ ...target, bindings: z.record(z.string(), z.unknown()) }),
   add_level_geometry: z.object({ ...target, kind: z.enum(["fence", "water", "spline"]),
     points: z.array(z.object({ x: index.max(32767), z: index.max(32767) })).min(2).max(128) }),
+  list_level_geometry: z.object({ ...target, kind: geometryKind, offset: index.default(0), count: z.number().int().min(1).max(128).default(32) }),
+  remove_level_geometry: z.object({ ...target, kind: geometryKind, index }),
   define_custom_object: z.object({ ...target, definition: z.record(z.string(), z.unknown()) }),
+  delete_custom_object_definition: z.object({ ...target, objectId: name }),
   place_custom_object: z.object({ ...target, objectId: name, label: name, position }),
   move_custom_object_placement: z.object({ ...target, placementId: name, position }),
   remove_custom_object_placement: z.object({ ...target, placementId: name }),

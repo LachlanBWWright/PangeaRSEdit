@@ -10,6 +10,7 @@ import {
   addLevelGeometry, defineCustomObject, editLuaSource, editNativeItem, editTerrainHeights,
   moveProjectObject, placeProjectObject, removeProjectObject, replaceLevelBindings, replaceLevelTexture,
 } from "./levelMcpEdits";
+import { deleteCustomObjectDefinition, listLevelGeometry, removeLevelGeometry } from "./levelMcpGeometry";
 import { prepareNativeTest } from "./projectTest";
 import type { LevelProjectInput } from "./projectBuild";
 import { DESKTOP_GAMES } from "./games";
@@ -44,7 +45,7 @@ async function handleLevelAuthoring(store: Store, request: Request): Reply {
   if (project.revision !== check.data.revision) return err("The project changed. Inspect it again and retry with its current revision.");
 
   const readOnly = ["describe_level_authoring", "inspect_level", "read_terrain_heights", "list_native_items", "read_level_texture",
-    "read_lua_source", "validate_level"];
+    "read_lua_source", "validate_level", "list_level_geometry"];
   if (!readOnly.includes(request.name) && store.get(desktopProjectDirtyAtom))
     return err("Save or discard editor changes before editing or playtesting through MCP.");
   if (request.name === "describe_level_authoring") return describe(project);
@@ -85,7 +86,13 @@ async function handleLevelAuthoring(store: Store, request: Request): Reply {
       return file ? ok(file) : err("No Lua source exists at that workspace path.");
     });
     case "validate_level": return (await prepareNativeTest(input)).map(() => ({ valid: true }));
+    case "list_level_geometry": return parseArgs(levelAuthoring.list_level_geometry, request.args, async ({ kind, offset, count }) =>
+      ok(listLevelGeometry(input, kind, offset, count)));
     case "add_level_geometry": return parseArgs(levelAuthoring.add_level_geometry, request.args, (args) => edit((level) => addLevelGeometry(level, args)));
+    case "remove_level_geometry": return parseArgs(levelAuthoring.remove_level_geometry, request.args, ({ kind, index }) =>
+      edit((level) => removeLevelGeometry(level, kind, index)));
+    case "delete_custom_object_definition": return parseArgs(levelAuthoring.delete_custom_object_definition, request.args, ({ objectId }) =>
+      edit((level) => deleteCustomObjectDefinition(level, objectId)));
     case "replace_level_script_bindings": return parseArgs(levelAuthoring.replace_level_script_bindings, request.args, ({ bindings }) => edit((level) => replaceLevelBindings(level, bindings)));
     case "edit_terrain_heights": return parseArgs(levelAuthoring.edit_terrain_heights, request.args, ({ vertices }) => edit((level) => editTerrainHeights(level, vertices)));
     case "edit_native_item": return parseArgs(levelAuthoring.edit_native_item, request.args, (args) => edit((level) => editNativeItem(level, args)));

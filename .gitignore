@@ -25,3 +25,6 @@ pangearsedit-dev.db-wal
 
 # Rust build output
 terrain-codec-rust/target/
+
+# Local agent-generated test artifacts (not source)
+/agent-test-artifacts/

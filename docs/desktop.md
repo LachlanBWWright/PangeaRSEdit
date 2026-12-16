@@ -74,6 +74,19 @@ and review conversions, and validate and playtest saved levels. Native
 playtesting uses the installed game. Runtime inspection tools list runs and page
 through their scripted objects and Lua state.
 
+Project tools open, create and copy folder projects by absolute path. They, and
+every edit, are refused while the editor has unsaved changes. Geometry tools
+list and remove fences, water and splines by zero-based index, and
+`delete_custom_object_definition` refuses while any level still uses the object.
+Model asset tools preview, duplicate and undo changes, and export or import
+portable bundles. Bundle files are base64 over MCP. Undoing a reversible import
+uses its import ID.
+
+Sprite and pack work uses two grouped tools, `sprites` and `packs`, each
+selected by an `action` argument. Lists are paged (default 50, maximum 100), and
+binary payloads are capped at 4 MiB per file. Pack export is not exposed because
+it needs compiled level files from the editor.
+
 ## Folder projects
 
 Use **New Project** or **Open Project** in the title bar. A project binds to a

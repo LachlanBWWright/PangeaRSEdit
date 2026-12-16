@@ -31,21 +31,11 @@ export async function handleSpriteRequest(request: HostRequest, project: Project
     case "sprites.link": {
       const root = project.folder();
       if (!root) return err(failure("Open a project first", "no-project"));
-      const picked = await io(() => dialog.showOpenDialog(window, { title: "Link PNG export and optional JSON animation metadata",
-        properties: ["openFile", "multiSelections"], filters: [{ name: "Sprite exports", extensions: ["png", "json"] }] }), "Cannot choose sprite export");
-      if (picked.isErr()) return err(picked.error);
-      const images = picked.value.filePaths.filter((file) => /\.png$/i.test(file));
-      const metadata = picked.value.filePaths.filter((file) => /\.json$/i.test(file));
-      if (picked.value.canceled) return err(failure("Sprite source selection cancelled", "cancelled"));
-      const image = images[0];
-      if (!image || images.length !== 1 || metadata.length > 1 || images.length + metadata.length !== picked.value.filePaths.length)
-        return err(failure("Choose one PNG image and at most one JSON metadata file", "invalid"));
-      const authoring = await io(() => dialog.showOpenDialog(window, { title: "Optional: choose the original Aseprite document, or cancel to skip",
-        properties: ["openFile"], filters: [{ name: "Aseprite document", extensions: ["aseprite", "ase"] }] }), "Cannot choose Aseprite document");
-      if (authoring.isErr()) return err(authoring.error);
-      const authoringPath = authoring.value.canceled ? null : authoring.value.filePaths[0] ?? null;
+      const sources = request.imagePath ? pathSpriteSources(request) : await chooseSpriteSources(window);
+      if (sources.isErr()) return err(sources.error);
       if (root !== project.folder()) return err(failure("Project changed while choosing sprite sources", "conflict"));
-      return project.sprites.link(request.name, request.nativePath, request.shapeIndex, image, metadata[0] ?? null, request.mode, authoringPath);
+      return project.sprites.link(request.name, request.nativePath, request.shapeIndex, sources.value.image,
+        sources.value.metadata, request.mode, sources.value.authoringPath);
     }
     case "sprites.configure-editor": {
       const picked = await io(() => dialog.showOpenDialog(window, { title: "Choose sprite editor application", properties: ["openFile"] }), "Cannot choose sprite editor");
@@ -57,6 +47,34 @@ export async function handleSpriteRequest(request: HostRequest, project: Project
     case "sprites.external": return openSpriteSource(project, request.id, request.action);
     default: return err(failure("Unsupported sprite operation", "invalid"));
   }
+}
+
+type SpriteSources = { image: string; metadata: string | null; authoringPath: string | null };
+type SpriteLinkRequest = Extract<HostRequest, { operation: "sprites.link" }>;
+
+function pathSpriteSources(request: SpriteLinkRequest): Outcome<SpriteSources, HostError> {
+  const image = request.imagePath;
+  if (!image || !/\.png$/i.test(image)) return err(failure("Provide a PNG image path", "invalid"));
+  const metadata = request.metadataPath ?? null;
+  if (metadata !== null && !/\.json$/i.test(metadata)) return err(failure("Sprite metadata must be a JSON file", "invalid"));
+  return ok({ image, metadata, authoringPath: request.authoringPath ?? null });
+}
+
+async function chooseSpriteSources(window: BrowserWindow): Promise<Outcome<SpriteSources, HostError>> {
+  const picked = await io(() => dialog.showOpenDialog(window, { title: "Link PNG export and optional JSON animation metadata",
+    properties: ["openFile", "multiSelections"], filters: [{ name: "Sprite exports", extensions: ["png", "json"] }] }), "Cannot choose sprite export");
+  if (picked.isErr()) return err(picked.error);
+  const images = picked.value.filePaths.filter((file) => /\.png$/i.test(file));
+  const metadata = picked.value.filePaths.filter((file) => /\.json$/i.test(file));
+  if (picked.value.canceled) return err(failure("Sprite source selection cancelled", "cancelled"));
+  const image = images[0];
+  if (!image || images.length !== 1 || metadata.length > 1 || images.length + metadata.length !== picked.value.filePaths.length)
+    return err(failure("Choose one PNG image and at most one JSON metadata file", "invalid"));
+  const authoring = await io(() => dialog.showOpenDialog(window, { title: "Optional: choose the original Aseprite document, or cancel to skip",
+    properties: ["openFile"], filters: [{ name: "Aseprite document", extensions: ["aseprite", "ase"] }] }), "Cannot choose Aseprite document");
+  if (authoring.isErr()) return err(authoring.error);
+  const authoringPath = authoring.value.canceled ? null : authoring.value.filePaths[0] ?? null;
+  return ok({ image, metadata: metadata[0] ?? null, authoringPath });
 }
 
 async function openSpriteSource(project: ProjectStore, id: string, action: "open" | "reveal"): Promise<Outcome<void, HostError>> {
