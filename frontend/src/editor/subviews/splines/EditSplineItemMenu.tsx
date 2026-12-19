@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { useMemo } from "react";
+import { useId, useMemo } from "react";
 import { useAtom, useAtomValue } from "jotai";
 import { Updater } from "use-immer";
 import { SplineData, SplineItem } from "@/python/structSpecs/LevelTypes";
@@ -61,6 +61,7 @@ export function EditSplineItemMenu({
   const levelNum = useAtomValue(LevelNumber);
   const safeSplineItemTypes = useAtomValue(SafeSplineItemTypes);
   const [filterToSafe, setFilterToSafe] = useAtom(FilterToSafeSplineItems);
+  const placementId = useId();
 
   const allSplineItemValues = useMemo(() => {
     const result = getSplineItemTypes(globals);
@@ -122,7 +123,7 @@ export function EditSplineItemMenu({
             });
           }}
         >
-          <SelectTrigger className="min-w-0 rounded-l-none border-l-0">
+          <SelectTrigger aria-label="Spline item type" className="min-w-0 rounded-l-none border-l-0">
             <SelectValue placeholder="Select a spline item type" />
           </SelectTrigger>
           <SelectContent>
@@ -207,9 +208,13 @@ export function EditSplineItemMenu({
           );
         })}
 
-        <span>Placement (0-1)</span>
+        <label htmlFor={placementId}>Placement (0-1)</label>
         <Input
+          id={placementId}
           type="number"
+          min={0}
+          max={1}
+          step={0.01}
           value={currentSplineItemData.placement}
           onChange={(e) => {
             setSplineData((splineData) => {

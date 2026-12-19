@@ -136,13 +136,9 @@ export function buildWholeMapCanvas(
   return canvas;
 }
 
-export function saveWholeMapImageData(
+export function withImageDataCanvas(
   editedImageData: ImageData,
-  mode: "non-empty" | "regenerate-all",
-  applyCanvas: (
-    canvas: HTMLCanvasElement,
-    mode: "non-empty" | "regenerate-all",
-  ) => void,
+  apply: (canvas: HTMLCanvasElement) => void,
 ): void {
   const editedCanvas = document.createElement("canvas");
   editedCanvas.width = editedImageData.width;
@@ -153,7 +149,18 @@ export function saveWholeMapImageData(
     return;
   }
   context.putImageData(editedImageData, 0, 0);
-  applyCanvas(editedCanvas, mode);
+  apply(editedCanvas);
+}
+
+export function saveWholeMapImageData(
+  editedImageData: ImageData,
+  mode: "non-empty" | "regenerate-all",
+  applyCanvas: (
+    canvas: HTMLCanvasElement,
+    mode: "non-empty" | "regenerate-all",
+  ) => void,
+): void {
+  withImageDataCanvas(editedImageData, (canvas) => applyCanvas(canvas, mode));
 }
 
 export function setSelectedTileBlank(

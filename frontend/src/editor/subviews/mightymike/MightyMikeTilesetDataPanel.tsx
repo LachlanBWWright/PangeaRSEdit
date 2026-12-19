@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import type { Updater } from "use-immer";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -38,23 +38,7 @@ function replaceAnimationAt(
   return { ...tileset, tileAnimations, numTileAnims: tileAnimations.length };
 }
 
-export function MightyMikeTilesetDataPanel(props: Props) {
-  const [ready, setReady] = useState(false);
-  useEffect(() => {
-    const frame = window.requestAnimationFrame(() => setReady(true));
-    return () => window.cancelAnimationFrame(frame);
-  }, []);
-  if (!ready) {
-    return (
-      <div className="flex h-full items-center justify-center text-sm text-gray-300">
-        Preparing animation editor…
-      </div>
-    );
-  }
-  return <MightyMikeTilesetWorkspace {...props} />;
-}
-
-function MightyMikeTilesetWorkspace({ terrainData, setTerrainData, mapImages }: Props) {
+export function MightyMikeTilesetDataPanel({ terrainData, setTerrainData, mapImages }: Props) {
   const parsed = mightyMikeTileSetSchema.safeParse(terrainData.tileset);
   const [selectedAnimation, setSelectedAnimation] = useState(0);
   if (!parsed.success) return null;
@@ -129,19 +113,19 @@ function MightyMikeTilesetWorkspace({ terrainData, setTerrainData, mapImages }: 
             <div key={index} className="grid grid-cols-[24px_1fr_auto_auto_auto] items-center gap-1">
               <span className="text-right text-gray-400">{index + 1}</span>
               <MightyMikeAnimationTileSelect value={tile} images={mapImages} imageIndexes={tileImageIndexes} onChange={(next) => setFrames(animation.tileNums.map((entry, current) => current === index ? next : entry))} />
-              <Button size="sm" disabled={index === 0} onClick={() => {
+              <Button size="sm" aria-label={`Move frame ${index + 1} up`} disabled={index === 0} onClick={() => {
                 const next = [...animation.tileNums];
                 const previous = next[index - 1];
                 if (previous === undefined) return;
                 next[index - 1] = tile; next[index] = previous; setFrames(next);
               }}>↑</Button>
-              <Button size="sm" disabled={index === animation.tileNums.length - 1} onClick={() => {
+              <Button size="sm" aria-label={`Move frame ${index + 1} down`} disabled={index === animation.tileNums.length - 1} onClick={() => {
                 const next = [...animation.tileNums];
                 const following = next[index + 1];
                 if (following === undefined) return;
                 next[index] = following; next[index + 1] = tile; setFrames(next);
               }}>↓</Button>
-              <Button size="sm" variant="destructive" onClick={() => setFrames(animation.tileNums.filter((_entry, current) => current !== index))}>×</Button>
+              <Button size="sm" variant="destructive" aria-label={`Remove frame ${index + 1}`} onClick={() => setFrames(animation.tileNums.filter((_entry, current) => current !== index))}>×</Button>
             </div>
           ))}
         </div>
@@ -155,7 +139,7 @@ function MightyMikeTilesetWorkspace({ terrainData, setTerrainData, mapImages }: 
           {tileset.transparencyColors.map((color, index) => (
             <div key={index} className="grid grid-cols-[1fr_auto] gap-1">
               <MightyMikePaletteIndexSelect value={color} palette={palette} onChange={(next) => setTransparentColors(tileset.transparencyColors.map((entry, current) => current === index ? next : entry))} />
-              <Button size="sm" variant="destructive" onClick={() => setTransparentColors(tileset.transparencyColors.filter((_entry, current) => current !== index))}>×</Button>
+              <Button size="sm" variant="destructive" aria-label={`Remove transparent color ${color}`} onClick={() => setTransparentColors(tileset.transparencyColors.filter((_entry, current) => current !== index))}>×</Button>
             </div>
           ))}
         </div>

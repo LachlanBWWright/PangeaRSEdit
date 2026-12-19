@@ -1,28 +1,75 @@
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { useAtom, useAtomValue } from "jotai";
+import { useAtom, useAtomValue, useSetAtom } from "jotai";
 import { Updater } from "use-immer";
 import { SplineData } from "@/python/structSpecs/LevelTypes";
-import {
-  SelectedSpline,
-  SelectedSplineItem,
-  SelectedSplineNub,
-} from "../../../data/splines/splineAtoms";
-import {
-  getSplinePointGenerationInput,
-  SPLINE_KEY_BASE,
-  updateSplinePointsFromNubs,
-} from "./splineUtils";
-import { getPoints } from "../../../utils/spline";
-import {
-  detectSplineType,
-  SplineType,
-} from "@/data/splines/splineTypeDetection";
+import { SelectedSpline, SelectedSplineItem, SelectedSplineNub } from "../../../data/splines/splineAtoms";
+import { SPLINE_KEY_BASE } from "./splineUtils";
 import { removeSplineAtIndex } from "@/editor/subviews/splines/editSplineMenuState";
 import { MapSelection } from "../shared/MapSelection";
+import { PointCoordinateFields } from "../shared/PointCoordinateFields";
+import { describePathPoint } from "../shared/mapEntryLabels";
 import { initSplineItem } from "./editSplineItemMenuState";
 import { Globals } from "@/data/globals/globals";
 import { LevelNumber } from "@/data/globals/levelNumber";
+import {
+  insertSplineEndNub,
+  MIN_SPLINE_NUBS_FOR_POINT_REMOVAL,
+  removeSplineEndNub,
+  removeSplineNub,
+  setSplineNubCoordinate,
+  type SplineEnd,
+} from "./splineNubEditing";
+
+const END_ACTIONS: readonly { end: SplineEnd; add: string; remove: string }[] = [
+  { end: "front", add: "Add Front Point", remove: "Remove Front Point" },
+  { end: "back", add: "Add Back Point", remove: "Remove Back Point" },
+];
+
+function SplinePointEditor({ splineData, setSplineData, selectedSpline }: {
+  splineData: SplineData;
+  setSplineData: Updater<SplineData>;
+  selectedSpline: number;
+}) {
+  const [selectedSplineNub, setSelectedSplineNub] = useAtom(SelectedSplineNub);
+  const nubs = splineData.SpNb[SPLINE_KEY_BASE + selectedSpline]?.obj ?? [];
+  const selectedNub = selectedSplineNub === null ? undefined : nubs[selectedSplineNub];
+  if (nubs.length === 0) return null;
+
+  // With a point selected this menu scrolls regardless, so the point controls are spaced for legibility rather than packed.
+  return (
+    <div className="flex flex-col gap-3 pb-2">
+      <MapSelection
+        label="Spline point"
+        selected={selectedSplineNub ?? undefined}
+        onSelect={(index) => setSelectedSplineNub(index ?? null)}
+        entries={nubs.map((_, index) => ({ index, label: describePathPoint(index) }))}
+        preserveOrder
+      />
+      {selectedNub && selectedSplineNub !== null && (
+        <PointCoordinateFields
+          legend={`${describePathPoint(selectedSplineNub)} position`}
+          name="Spline point"
+          x={selectedNub.x}
+          z={selectedNub.z}
+          onChange={(axis, value) => setSplineData((draft) => setSplineNubCoordinate(draft, selectedSpline, selectedSplineNub, axis, value))}
+        >
+          <Button
+            size="sm"
+            variant="destructive"
+            className="self-start"
+            disabled={nubs.length < MIN_SPLINE_NUBS_FOR_POINT_REMOVAL}
+            onClick={() => {
+              setSplineData((draft) => removeSplineNub(draft, selectedSpline, selectedSplineNub));
+              setSelectedSplineNub(null);
+            }}
+          >
+            Remove Point
+          </Button>
+        </PointCoordinateFields>
+      )}
+    </div>
+  );
+}
 
 export function EditSplineMenu({
   splineData,
@@ -31,279 +78,39 @@ export function EditSplineMenu({
   splineData: SplineData;
   setSplineData: Updater<SplineData>;
 }) {
-  const selectedSpline = useAtomValue(SelectedSpline);
+  const [selectedSpline, setSelectedSpline] = useAtom(SelectedSpline);
+  const setSelectedSplineItem = useSetAtom(SelectedSplineItem);
+  const setSelectedSplineNub = useSetAtom(SelectedSplineNub);
   const globals = useAtomValue(Globals);
   const levelNum = useAtomValue(LevelNumber);
-  const [, setSelectedSpline] = useAtom(SelectedSpline);
-  const [, setSelectedSplineItem] = useAtom(SelectedSplineItem);
-  const [selectedSplineNub, setSelectedSplineNub] = useAtom(SelectedSplineNub);
+  if (selectedSpline === undefined) return null;
 
-  const handleRemoveSplineAtIndex = (splineIdx: number) => {
-    setSplineData((draft) => {
-      removeSplineAtIndex(draft, splineIdx);
-    });
-    if (selectedSpline === splineIdx) {
-      setSelectedSpline(undefined);
-      setSelectedSplineItem(undefined);
-      setSelectedSplineNub(null);
-      return;
-    }
-    if (selectedSpline !== undefined && selectedSpline > splineIdx) {
-      setSelectedSpline(selectedSpline - 1);
-      setSelectedSplineItem(undefined);
-      setSelectedSplineNub(null);
-    }
+  const deleteSpline = () => {
+    setSplineData((draft) => removeSplineAtIndex(draft, selectedSpline));
+    setSelectedSpline(undefined);
+    setSelectedSplineItem(undefined);
+    setSelectedSplineNub(null);
   };
-
-  const splineNubs =
-    selectedSpline !== undefined
-      ? (splineData.SpNb[SPLINE_KEY_BASE + selectedSpline]?.obj ?? [])
-      : [];
-  const numSplineNubs =
-    selectedSpline !== undefined
-      ? (splineData.Spln[1000]?.obj?.[selectedSpline]?.numNubs ??
-        splineNubs.length)
-      : 0;
-  const selectedNubData =
-    selectedSplineNub !== null ? splineNubs[selectedSplineNub] : null;
 
   return (
     <>
-      {selectedSpline !== undefined && (
-        <>
-          {splineNubs.length > 0 && (
-            <MapSelection label="Spline point" selected={selectedSplineNub ?? undefined} onSelect={(index) => setSelectedSplineNub(index ?? null)}>
-              {splineNubs.map((_, index) => <option key={index} value={index}>Point {index + 1}</option>)}
-            </MapSelection>
-          )}
-          {selectedNubData && selectedSplineNub !== null && (
-            <>
-              <p className="text-sm font-medium">
-                Adjust Nub {selectedSplineNub} Position
-              </p>
-              <div className="grid grid-cols-[auto_1fr_auto_1fr_auto] gap-2 items-center">
-                <label htmlFor="splineNubX" className="text-sm font-medium">
-                  X
-                </label>
-                <Input
-                  id="splineNubX"
-                  type="number"
-                  value={selectedNubData.x}
-                  onChange={(e) => {
-                    const newValue = parseInt(e.target.value);
-                    if (isNaN(newValue)) return;
-                    setSplineData((draft) => {
-                      if (
-                        selectedSpline === undefined ||
-                        selectedSplineNub === null
-                      )
-                        return;
-                      const nub =
-                        draft.SpNb[SPLINE_KEY_BASE + selectedSpline]?.obj?.[
-                          selectedSplineNub
-                        ];
-                      if (nub) nub.x = newValue;
-                    });
-                    updateSplinePointsFromNubs(selectedSpline, setSplineData);
-                  }}
-                  placeholder="X"
-                />
-                <label htmlFor="splineNubZ" className="text-sm font-medium">
-                  Z
-                </label>
-                <Input
-                  id="splineNubZ"
-                  type="number"
-                  value={selectedNubData.z}
-                  onChange={(e) => {
-                    const newValue = parseInt(e.target.value);
-                    if (isNaN(newValue)) return;
-                    setSplineData((draft) => {
-                      if (
-                        selectedSpline === undefined ||
-                        selectedSplineNub === null
-                      )
-                        return;
-                      const nub =
-                        draft.SpNb[SPLINE_KEY_BASE + selectedSpline]?.obj?.[
-                          selectedSplineNub
-                        ];
-                      if (nub) nub.z = newValue;
-                    });
-                    updateSplinePointsFromNubs(selectedSpline, setSplineData);
-                  }}
-                  placeholder="Z"
-                />
-                <Button
-                  size="sm"
-                  variant="destructive"
-                  disabled={numSplineNubs <= 3}
-                  onClick={() => {
-                    setSplineData((draft) => {
-                      if (
-                        selectedSpline === undefined ||
-                        selectedSplineNub === null
-                      )
-                        return;
-                      const nubEntry =
-                        draft.SpNb[SPLINE_KEY_BASE + selectedSpline];
-                      const spline = draft.Spln[1000]?.obj?.[selectedSpline];
-                      if (!nubEntry || !spline || spline.numNubs <= 3) return;
-                      nubEntry.obj.splice(selectedSplineNub, 1);
-                      spline.numNubs = nubEntry.obj.length;
-                    });
-                    setSelectedSplineNub(null);
-                    updateSplinePointsFromNubs(selectedSpline, setSplineData);
-                  }}
-                >
-                  Remove Nub
-                </Button>
-              </div>
-            </>
-          )}
-        </>
-      )}
-
+      <SplinePointEditor splineData={splineData} setSplineData={setSplineData} selectedSpline={selectedSpline} />
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
+        {END_ACTIONS.map(({ end, add }) => (
+          <Button key={add} onClick={() => setSplineData((draft) => insertSplineEndNub(draft, selectedSpline, end))}>
+            {add}
+          </Button>
+        ))}
+        <Button variant="destructive" onClick={deleteSpline}>Delete Spline</Button>
+        {END_ACTIONS.map(({ end, remove }) => (
+          <Button key={remove} variant="destructive" onClick={() => setSplineData((draft) => removeSplineEndNub(draft, selectedSpline, end))}>
+            {remove}
+          </Button>
+        ))}
         <Button
           onClick={() => {
-            setSplineData((splineData) => {
-              if (selectedSpline === undefined) return;
-              const splineNubs =
-                splineData.SpNb[SPLINE_KEY_BASE + selectedSpline]?.obj;
-              if (!splineNubs) return;
-              const splineType = detectSplineType(splineNubs);
-              const insertIndex = splineType === SplineType.CIRCULAR ? 1 : 0;
-              const firstNub = splineNubs[insertIndex] ?? splineNubs[0];
-              if (!firstNub) return;
-
-              splineNubs.splice(insertIndex, 0, {
-                x: firstNub.x + 30,
-                z: firstNub.z + 30,
-              });
-              const splineNubInput = getSplinePointGenerationInput(splineNubs);
-              splineData.SpPt[SPLINE_KEY_BASE + selectedSpline] = {
-                obj: getPoints(
-                  splineNubInput.workingNubs,
-                  splineNubInput.isCircular,
-                ),
-              };
-            });
-          }}
-        >
-          Add Front Nub
-        </Button>
-        <Button
-          onClick={() => {
-            setSplineData((splineData) => {
-              if (selectedSpline === undefined) return;
-              const splineNubs =
-                splineData.SpNb[SPLINE_KEY_BASE + selectedSpline]?.obj;
-              if (!splineNubs) return;
-              const splineType = detectSplineType(splineNubs);
-              const insertIndex =
-                splineType === SplineType.CIRCULAR
-                  ? Math.max(1, splineNubs.length - 1)
-                  : splineNubs.length;
-              const lastNub = splineNubs[splineNubs.length - 1];
-              if (!lastNub) return;
-
-              splineNubs.splice(insertIndex, 0, {
-                x: lastNub.x + 100,
-                z: lastNub.z + 100,
-              });
-              const splineNubInput = getSplinePointGenerationInput(splineNubs);
-              splineData.SpPt[SPLINE_KEY_BASE + selectedSpline] = {
-                obj: getPoints(
-                  splineNubInput.workingNubs,
-                  splineNubInput.isCircular,
-                ),
-              };
-            });
-          }}
-        >
-          Add Back Nub
-        </Button>
-        <Button
-          variant="destructive"
-          disabled={selectedSpline === undefined}
-          onClick={() => {
-            if (selectedSpline === undefined) return;
-            handleRemoveSplineAtIndex(selectedSpline);
-          }}
-        >
-          Delete Spline
-        </Button>
-        <Button
-          variant="destructive"
-          disabled={selectedSpline === undefined}
-          onClick={() => {
-            setSplineData((splineData) => {
-              if (selectedSpline === undefined) return;
-              const splineNubs =
-                splineData.SpNb[SPLINE_KEY_BASE + selectedSpline]?.obj;
-              if (!splineNubs || splineNubs.length <= 2) return;
-              const splineType = detectSplineType(splineNubs);
-              const removeIndex = splineType === SplineType.CIRCULAR ? 1 : 0;
-              splineNubs.splice(removeIndex, 1);
-              const splineNubInput = getSplinePointGenerationInput(splineNubs);
-              splineData.SpPt[SPLINE_KEY_BASE + selectedSpline] = {
-                obj: getPoints(
-                  splineNubInput.workingNubs,
-                  splineNubInput.isCircular,
-                ),
-              };
-              const spline = splineData.Spln[1000]?.obj?.[selectedSpline];
-              if (spline) {
-                spline.numNubs = splineNubs.length;
-                spline.numPoints =
-                  splineData.SpPt[SPLINE_KEY_BASE + selectedSpline]?.obj
-                    .length ?? spline.numPoints;
-              }
-            });
-          }}
-        >
-          Remove Front Nub
-        </Button>
-        <Button
-          variant="destructive"
-          disabled={selectedSpline === undefined}
-          onClick={() => {
-            setSplineData((splineData) => {
-              if (selectedSpline === undefined) return;
-              const splineNubs =
-                splineData.SpNb[SPLINE_KEY_BASE + selectedSpline]?.obj;
-              if (!splineNubs || splineNubs.length <= 2) return;
-              const splineType = detectSplineType(splineNubs);
-              const removeIndex =
-                splineType === SplineType.CIRCULAR
-                  ? Math.max(1, splineNubs.length - 2)
-                  : splineNubs.length - 1;
-              splineNubs.splice(removeIndex, 1);
-              const splineNubInput = getSplinePointGenerationInput(splineNubs);
-              splineData.SpPt[SPLINE_KEY_BASE + selectedSpline] = {
-                obj: getPoints(
-                  splineNubInput.workingNubs,
-                  splineNubInput.isCircular,
-                ),
-              };
-              const spline = splineData.Spln[1000]?.obj?.[selectedSpline];
-              if (spline) {
-                spline.numNubs = splineNubs.length;
-                spline.numPoints =
-                  splineData.SpPt[SPLINE_KEY_BASE + selectedSpline]?.obj
-                    .length ?? spline.numPoints;
-              }
-            });
-          }}
-        >
-          Remove Back Nub
-        </Button>
-        <Button
-          disabled={selectedSpline === undefined}
-          onClick={() => {
-            setSplineData((splineData) => {
-              const index = initSplineItem(splineData, selectedSpline, globals, levelNum);
+            setSplineData((draft) => {
+              const index = initSplineItem(draft, selectedSpline, globals, levelNum);
               if (index !== null) setSelectedSplineItem(index);
             });
           }}

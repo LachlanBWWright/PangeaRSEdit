@@ -15,6 +15,10 @@ function failedResponse(response: Response, url: string): ResultAsync<never, Ass
     });
 }
 
+/**
+ * Each caller receives its own copy because level loaders transfer buffers to
+ * workers, which would otherwise detach the cached bytes for later opens.
+ */
 export function fetchAsset(url: string): ResultAsync<ArrayBuffer, AssetFailure> {
   return bytes.get(url, () => ResultAsync.fromPromise(fetch(versionedAssetUrl(url), { cache: "no-store" }),
     (): AssetFailure => ({ code: "fetch", url, message: `Could not load ${url}. Check that the game data is still available.` }))
@@ -23,5 +27,5 @@ export function fetchAsset(url: string): ResultAsync<ArrayBuffer, AssetFailure> 
       if (response.headers.get("Content-Type")?.includes("text/html"))
         return err({ code: "invalid", url, message: `Expected game data but received a web page for ${url}` });
       return ResultAsync.fromPromise(response.arrayBuffer(), (): AssetFailure => ({ code: "read", url, message: `Could not read ${url}` }));
-    }));
+    })).map((buffer) => buffer.slice(0));
 }

@@ -9,6 +9,7 @@ export function TopologyOpacityControl() {
     <div className="col-span-2 grid min-w-0 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 sm:col-span-4">
       <p>Topology opacity</p>
       <Slider
+        aria-label="Topology opacity"
         min={0.1}
         max={1}
         step={0.05}

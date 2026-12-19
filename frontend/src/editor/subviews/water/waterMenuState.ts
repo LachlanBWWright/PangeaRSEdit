@@ -1,6 +1,10 @@
 import type { GlobalsInterface } from "@/data/globals/globals";
 import type { LiquidData, Liquid } from "@/python/structSpecs/LevelTypes";
 import { getWaterBodyTypes } from "@/data/water/getWaterBodyTypes";
+import { getWaterBodyTypeName } from "@/data/water/getWaterBodyTypeName";
+import { WATER_FLAG_FIXED_HEIGHT } from "@/data/water/fixedHeightLiquid";
+import { describeMapEntry, tupleToMapPoint } from "../shared/mapEntryLabels";
+import type { MapSelectionEntry } from "../shared/MapSelection";
 
 export function getWaterBodyValues(globals: GlobalsInterface): number[] {
   const result = getWaterBodyTypes(globals);
@@ -171,4 +175,28 @@ export function deleteWaterBody(
     return;
   }
   draft.Liqd[1000].obj.splice(selectedWaterBody, 1);
+}
+
+/** Only the first `numNubs` entries of the fixed-size nub array are part of the outline. */
+export function getActiveWaterNubs(body: Liquid): [number, number][] {
+  return body.nubs.slice(0, body.numNubs);
+}
+
+export function getWaterSelectionEntries(liquidData: LiquidData, globals: GlobalsInterface): MapSelectionEntry[] {
+  const bodies = liquidData.Liqd?.[1000]?.obj ?? [];
+  return bodies.map((body, index) => ({
+    index,
+    label: describeMapEntry(getWaterBodyTypeName(globals, body.type), getActiveWaterNubs(body).map(tupleToMapPoint)),
+  }));
+}
+
+export function setWaterBodyFixedHeight(draft: LiquidData, selectedWaterBody: number, fixed: boolean): void {
+  const body = draft.Liqd[1000].obj[selectedWaterBody];
+  if (!body) return;
+  if (fixed) {
+    body.flags |= WATER_FLAG_FIXED_HEIGHT;
+    body.height = 0;
+    return;
+  }
+  body.flags &= ~WATER_FLAG_FIXED_HEIGHT;
 }

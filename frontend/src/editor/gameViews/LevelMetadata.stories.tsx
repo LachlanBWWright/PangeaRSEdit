@@ -23,6 +23,27 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
+function metadataStory(game: Game): Story {
+  return {
+    args: { game, view: View.metadata },
+    tags: ["visual"],
+    play: async ({ canvasElement }) => {
+      const canvas = within(canvasElement);
+      await expect(
+        await canvas.findByText(/additional level-dependent branches are catalogued/, {}, { timeout: 30_000 }),
+      ).toBeVisible();
+    },
+  };
+}
+
+export const BugdomMetadata = metadataStory(Game.BUGDOM);
+export const Bugdom2Metadata = metadataStory(Game.BUGDOM_2);
+export const NanosaurMetadata = metadataStory(Game.NANOSAUR);
+export const Nanosaur2Metadata = metadataStory(Game.NANOSAUR_2);
+export const CroMagRallyMetadata = metadataStory(Game.CRO_MAG);
+export const BillyFrontierMetadata = metadataStory(Game.BILLY_FRONTIER);
+export const MightyMikeMetadata = metadataStory(Game.MIGHTY_MIKE);
+
 export const EarthFarmNarrow: Story = {
   args: { game: Game.OTTO_MATIC, levelNumber: OttoLevelType.EarthFarm, view: View.metadata },
   globals: { viewport: { value: "narrow", isRotated: false } },

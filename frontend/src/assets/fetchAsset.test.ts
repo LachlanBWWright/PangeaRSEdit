@@ -17,6 +17,14 @@ it("rejects an HTML fallback before passing it to a binary parser", async () => 
   expect(result.isErr() ? result.error.code : null).toBe("invalid");
 });
 
+it("keeps cached bytes readable after a caller transfers its buffer", async () => {
+  vi.stubGlobal("fetch", vi.fn().mockImplementation(() => Promise.resolve(new Response(new Uint8Array([1, 2, 3])))));
+  const first = await fetchAsset("/assets/nanosaur/terrain/Level1.trt");
+  if (first.isOk()) structuredClone(first.value, { transfer: [first.value] });
+  const second = await fetchAsset("/assets/nanosaur/terrain/Level1.trt");
+  expect(second.isOk() ? [...new Uint8Array(second.value)] : null).toEqual([1, 2, 3]);
+});
+
 it("makes a fresh versioned request after source reset", async () => {
   const fetch = vi.fn().mockImplementation(() => Promise.resolve(new Response(new Uint8Array([1, 2, 3]))));
   vi.stubGlobal("fetch", fetch);

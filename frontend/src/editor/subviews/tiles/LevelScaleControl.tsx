@@ -1,14 +1,12 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import type { LevelScaleMode } from "@/editor/utils/levelScaleState";
+import { LabelledNumberInput, LabelledSelect, type SelectOption } from "./brush/LabelledControls";
+
+const placementOptions: readonly SelectOption<LevelScaleMode>[] = [
+  { value: "scale-level", label: "Scale whole level" },
+  { value: "preserve-world-positions", label: "Preserve object world positions" },
+];
 
 interface LevelScaleControlProps {
   readonly tileSize: number;
@@ -28,35 +26,16 @@ export function LevelScaleControl({
 
   return (
     <div className="col-span-2 grid min-w-0 grid-cols-[auto_minmax(0,1fr)] items-center gap-2 sm:col-span-4">
-      <p className="text-sm font-medium">Level scale</p>
-      <Input
-        type="number"
+      <LabelledNumberInput
+        label="Level scale"
+        aria-label="Tile world size"
         min={0.001}
         step="any"
         value={value}
         onChange={(event) => setValue(event.currentTarget.value)}
-        aria-label="Tile world size"
       />
       {supportsPlacementBehavior && (
-        <>
-          <p className="text-sm font-medium">Placement behavior</p>
-          <Select
-            value={mode}
-            onValueChange={(next) => {
-              if (next === "scale-level" || next === "preserve-world-positions") {
-                setMode(next);
-              }
-            }}
-          >
-            <SelectTrigger><SelectValue /></SelectTrigger>
-            <SelectContent>
-              <SelectItem value="scale-level">Scale whole level</SelectItem>
-              <SelectItem value="preserve-world-positions">
-                Preserve object world positions
-              </SelectItem>
-            </SelectContent>
-          </Select>
-        </>
+        <LabelledSelect label="Placement behavior" value={mode} options={placementOptions} onChange={setMode} />
       )}
       <p className="col-span-2 text-xs text-gray-400">
         {supportsPlacementBehavior

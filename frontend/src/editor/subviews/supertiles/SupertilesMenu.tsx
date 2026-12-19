@@ -19,29 +19,18 @@ import { Edit } from "lucide-react";
 import { downloadSelectedTile, downloadMapImage } from "./supertileUtils";
 import { ImageEditor } from "@/components/ImageEditor";
 import { ImageDisplay, ImageDropzone } from "./SupertileMenuParts";
-import {
-  loadImageIntoCanvas,
-  saveWholeMapImageData,
-  setSelectedTileBlank,
-} from "./SupertileMenuHelpers";
-import { getSupertileCounts } from "./supertileResizeGuards";
+import { loadImageIntoCanvas, setSelectedTileBlank, withImageDataCanvas } from "./SupertileMenuHelpers";
+import { WholeMapTextureEditor } from "./WholeMapTextureEditor";
 import {
   applyCanvasToWholeMap,
   buildWholeMapEditorImage,
   canEditTileTexture,
   updateSelectedTileTexture,
 } from "@/editor/subviews/supertiles/supertileMenuState";
-import { CheckpointPanel } from "../checkpoints/CheckpointPanel";
-import { getGameFeatures } from "@/editor/utils/gameFeatures";
 import { MenuEmptyState } from "../MenuEmptyState";
-import { CroMagPathPanel } from "../paths/CroMagPathPanel";
-import { LevelScaleControl } from "../tiles/LevelScaleControl";
-import {
-  supportsLevelScale,
-  supportsLevelScalePlacement,
-  type LevelScaleMode,
-} from "@/editor/utils/levelScaleState";
+import type { LevelScaleMode } from "@/editor/utils/levelScaleState";
 import { buildTerrainEntityOverlay } from "./terrainEntityOverlay";
+import { SupertileLevelPanel } from "./SupertileLevelPanel";
 
 /**
  * Standard Supertile Menu for games with STgd-based terrain
@@ -77,13 +66,6 @@ export function SupertileMenu({
   const selectedTile = useAtomValue(SelectedTile);
   const hedr = headerData.Hedr[1000].obj;
   const globals = useAtomValue(Globals);
-  const supportsCheckpoints = getGameFeatures(globals.GAME_TYPE).hasCheckpoints;
-  const supportsPaths = getGameFeatures(globals.GAME_TYPE).hasPaths;
-  const supertileCounts = getSupertileCounts(
-    hedr.mapWidth,
-    hedr.mapHeight,
-    globals.TILES_PER_SUPERTILE,
-  );
   const tileUploadInputRef = useRef<HTMLInputElement>(null);
   const mapUploadInputRef = useRef<HTMLInputElement>(null);
   const [tileEditorOpen, setTileEditorOpen] = useState(false);
@@ -286,50 +268,16 @@ export function SupertileMenu({
             Download
           </Button>
         </div>
-        <div className="flex h-full min-h-0 min-w-0 flex-col gap-2 overflow-auto pr-1">
-          <div className="flex flex-col gap-1 text-sm">
-            <div className="flex flex-wrap gap-x-4 gap-y-1">
-              <p>Supertiles Wide: {supertileCounts.width}</p>
-              <p>Supertiles High: {supertileCounts.height}</p>
-              <p>Unique Supertiles: {hedr.numUniqueSupertiles}</p>
-            </div>
-            <div className="flex flex-wrap gap-x-4 gap-y-1">
-              <p>Current Tile: #{selectedTile}</p>
-              <p>Texture ID: {stgd[selectedTile]?.superTileId || 0}</p>
-            </div>
-          </div>
-          {supportsLevelScale(globals.GAME_TYPE) && (
-            <div className="border-t border-gray-600 pt-2">
-              <LevelScaleControl
-                tileSize={headerData.Hedr[1000].obj.tileSize}
-                supportsPlacementBehavior={supportsLevelScalePlacement(
-                  globals.GAME_TYPE,
-                )}
-                onApply={onApplyLevelScale}
-              />
-            </div>
-          )}
-          {supportsCheckpoints && (
-            <div className="border-t border-gray-600 pt-2">
-              <CheckpointPanel
-                headerData={headerData}
-                setHeaderData={setHeaderData}
-                terrainData={terrainData}
-                setTerrainData={setTerrainData}
-              />
-            </div>
-          )}
-          {supportsPaths && (
-            <div className="border-t border-gray-600 pt-2">
-              <CroMagPathPanel
-                headerData={headerData}
-                setHeaderData={setHeaderData}
-                terrainData={terrainData}
-                setTerrainData={setTerrainData}
-              />
-            </div>
-          )}
-        </div>
+        <SupertileLevelPanel
+          globals={globals}
+          headerData={headerData}
+          setHeaderData={setHeaderData}
+          terrainData={terrainData}
+          setTerrainData={setTerrainData}
+          selectedTile={selectedTile}
+          selectedTextureId={stgd[selectedTile]?.superTileId || 0}
+          onApplyLevelScale={onApplyLevelScale}
+        />
       </div>
       <ImageEditor
         isOpen={tileEditorOpen}
@@ -340,21 +288,11 @@ export function SupertileMenu({
           ) ?? ""
         }
         imageName={`Tile ${selectedTile}`}
-        onSave={async (editedImageData) => {
-          const editedCanvas = document.createElement("canvas");
-          editedCanvas.width = editedImageData.width;
-          editedCanvas.height = editedImageData.height;
-          const context = editedCanvas.getContext("2d");
-          if (!context) {
-            toast.error("Failed to create canvas context");
-            return;
-          }
-          context.putImageData(editedImageData, 0, 0);
-          updateSelectedTileFromCanvas(editedCanvas);
-        }}
+        onSave={async (editedImageData) =>
+          withImageDataCanvas(editedImageData, updateSelectedTileFromCanvas)
+        }
       />
-      <ImageEditor
-        key={mapEditorOpen ? "open" : "closed"}
+      <WholeMapTextureEditor
         isOpen={mapEditorOpen}
         onClose={() => {
           setMapEditorOpen(false);
@@ -362,30 +300,7 @@ export function SupertileMenu({
         }}
         imageUrl={mapEditorImageUrl}
         overlayImage={mapEditorOverlay}
-        imageName="Whole map texture"
-        saveActions={[
-          {
-            label: "Update non-empty tiles",
-            onSave: async (editedImageData) =>
-              saveWholeMapImageData(
-                editedImageData,
-                "non-empty",
-                applyCanvasToMap,
-              ),
-          },
-          {
-            label: "Save all tiles",
-            onSave: async (editedImageData) =>
-              saveWholeMapImageData(
-                editedImageData,
-                "regenerate-all",
-                applyCanvasToMap,
-              ),
-          },
-        ]}
-        onSave={async (editedImageData) =>
-          saveWholeMapImageData(editedImageData, "non-empty", applyCanvasToMap)
-        }
+        applyCanvasToMap={applyCanvasToMap}
       />
     </div>
   );

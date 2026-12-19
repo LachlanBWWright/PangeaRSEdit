@@ -20,6 +20,7 @@ import { View } from "../viewEnum";
 import { ItemFilterToggle } from "../subviews/filters/ItemFilterToggle";
 import { EditorCanvasControls } from "../subviews/EditorCanvasControls";
 import { MenuSection } from "./MenuSection";
+import { EditorCanvasFrame, EditorWorkspace, editorViewHasCanvas } from "./EditorWorkspaceLayout";
 import {
   createNonNullUpdater,
   createUndoRedoKeyHandler,
@@ -157,11 +158,8 @@ export function MightyMikeEditorView({
   };
 
   return (
-    <div className={`flex flex-col flex-1 w-full gap-2 min-h-0 ${view === View.tiles || view === View.scripts ? "" : "pt-2 md:pt-6"}`}>
-      <MenuSection
-        key={view}
-        fullHeight={view === View.scripts || view === View.metadata}
-      >
+    <EditorWorkspace>
+      <MenuSection key={view} fullHeight={!editorViewHasCanvas(view)}>
         {view === View.items &&
           (itemData ? (
             <MightyMikeItemMenu
@@ -217,8 +215,7 @@ export function MightyMikeEditorView({
           <LevelMetadataMenu terrainData={terrainData} setTerrainData={setTerrainData} />
         )}
       </MenuSection>
-      {view !== View.scripts && view !== View.metadata && (
-        <div className="w-full min-h-0 flex-1 border-2 border-black overflow-hidden relative">
+      <EditorCanvasFrame view={view}>
           <div className="absolute top-2 right-2 z-10 flex gap-2">
             <EditorCanvasControls
               undoData={undoData}
@@ -242,8 +239,7 @@ export function MightyMikeEditorView({
             setStage={setStage}
             onResize={handleResize}
           />
-        </div>
-      )}
-    </div>
+      </EditorCanvasFrame>
+    </EditorWorkspace>
   );
 }

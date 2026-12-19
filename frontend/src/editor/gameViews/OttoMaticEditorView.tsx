@@ -31,6 +31,7 @@ import { EditorCanvasControls } from "../subviews/EditorCanvasControls";
 import { CanvasViewToggle } from "../subviews/CanvasViewToggle";
 import { supportsThreeCanvas } from "../canvas/canvasViewState";
 import { MenuSection } from "./MenuSection";
+import { EditorCanvasFrame, EditorWorkspace, editorViewHasCanvas } from "./EditorWorkspaceLayout";
 import { LevelMetadataMenu } from "../subviews/metadata/LevelMetadataMenu";
 import {
   EmptyFencePrompt,
@@ -163,11 +164,8 @@ export function OttoMaticEditorView({
   };
 
   return (
-    <div className={`flex flex-col flex-1 w-full gap-2 min-h-0 ${view === View.tiles || view === View.scripts ? "" : "pt-2 md:pt-6"}`}>
-      <MenuSection
-        key={view}
-        fullHeight={view === View.scripts || view === View.metadata}
-      >
+    <EditorWorkspace>
+      <MenuSection key={view} fullHeight={!editorViewHasCanvas(view)}>
         {view === View.fences &&
           (fenceData ? (
             <FenceMenu
@@ -264,9 +262,7 @@ export function OttoMaticEditorView({
           />
         )}
       </MenuSection>
-      {view !== View.scripts && view !== View.metadata && <div
-          className="w-full min-h-0 flex-1 border-2 border-black overflow-hidden relative"
-      >
+      <EditorCanvasFrame view={view}>
         {supportsThreeCanvas(view) && <CanvasViewToggle />}
         <div className="absolute top-2 right-2 z-10 flex gap-2">
           <EditorCanvasControls
@@ -316,7 +312,7 @@ export function OttoMaticEditorView({
             onResize={handleSupertileResize}
           />
         )}
-      </div>}
-    </div>
+      </EditorCanvasFrame>
+    </EditorWorkspace>
   );
 }

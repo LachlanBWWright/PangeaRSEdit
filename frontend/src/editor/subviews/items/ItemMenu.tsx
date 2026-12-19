@@ -9,7 +9,6 @@ import {
   FilterToSafeItems,
 } from "../../../data/items/itemAtoms";
 import { memo, useCallback, useMemo } from "react";
-import { Input } from "@/components/ui/input";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
   Select,
@@ -45,6 +44,8 @@ import { ItemStateFlags } from "./ItemStateFlags";
 import { ParameterField } from "./ParameterField";
 import { canPlaceTerrainItem } from "@/data/items/itemParameterDefinitions";
 import { MapSelection } from "../shared/MapSelection";
+import { getItemSelectionEntries } from "./itemSelectionEntries";
+import { PointCoordinateFields } from "../shared/PointCoordinateFields";
 import { getItemLevelSupportLabel } from "@/data/items/itemLevelSupport";
 import { itemParameterFields } from "./itemParameterFields";
 import { ItemPlacementPicker } from "./ItemPlacementPicker";
@@ -67,8 +68,9 @@ export const ItemMenu = memo(function ItemMenu({
   const [filterToSafe, setFilterToSafe] = useAtom(FilterToSafeItems);
 
   const selectedItemData = getSelectedItem(itemData, selectedItem);
-  const items = itemData.Itms?.[1000]?.obj ?? [];
-  const itemCount = items.length;
+  const items = itemData.Itms?.[1000]?.obj;
+  const itemCount = items?.length ?? 0;
+  const itemEntries = useMemo(() => getItemSelectionEntries(items ?? [], globals), [items, globals]);
   const selectedItemParams = getSelectedItemParams(
     globals,
     selectedItemData?.type,
@@ -107,45 +109,18 @@ export const ItemMenu = memo(function ItemMenu({
   return (
     <div className="flex h-full min-h-full flex-col gap-2 px-3">
       {itemCount > 0 && (
-        <MapSelection label="Placed item" selected={selectedItem} onSelect={setSelectedItem}>
-          {items.map((item, index) => (
-            <option key={index} value={index}>{index + 1}. {getItemName(globals, item.type)}</option>
-          ))}
-        </MapSelection>
+        <MapSelection label="Placed item" selected={selectedItem} onSelect={setSelectedItem} entries={itemEntries} />
       )}
       {selectedItemData === null || selectedItemData === undefined ? (
         <AddItemMenu hasItems={itemCount > 0} />
       ) : (
-        <div className="grid grid-cols-[auto_1fr_auto_1fr] gap-x-2 gap-y-1 items-center text-sm">
-          <span className="text-gray-400">X</span>
-          <Input
-            type="number"
-            aria-label="Item X position"
-            className="h-7 text-xs"
-            value={selectedItemData.x}
-            onChange={(e) => {
-              const val = parseInt(e.target.value);
-              if (isNaN(val)) return;
-              setItemData((draft) => {
-                updateSelectedItemPosition(draft, selectedItem, "x", val);
-              });
-            }}
-          />
-          <span className="text-gray-400">Z</span>
-          <Input
-            type="number"
-            aria-label="Item Z position"
-            className="h-7 text-xs"
-            value={selectedItemData.z}
-            onChange={(e) => {
-              const val = parseInt(e.target.value);
-              if (isNaN(val)) return;
-              setItemData((draft) => {
-                updateSelectedItemPosition(draft, selectedItem, "z", val);
-              });
-            }}
-          />
-        </div>
+        <PointCoordinateFields
+          legend="Item position"
+          name="Item"
+          x={selectedItemData.x}
+          z={selectedItemData.z}
+          onChange={(axis, value) => setItemData((draft) => updateSelectedItemPosition(draft, selectedItem, axis, value))}
+        />
       )}
 
       {selectedItemData !== null && selectedItemData !== undefined && (
